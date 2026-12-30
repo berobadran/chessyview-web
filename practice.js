@@ -7,6 +7,7 @@ import * as R from './review.js';
 import { BOTS, pick, strength } from './bots.js';
 import { face } from './faces.js';
 import { emblem } from './emblems.js';
+import { mask, NAME as MEMORY, RULE } from './cipher.js';
 import { ALL } from './course.js';
 import { whyMove } from './openings.js';
 import { openGuide } from './guide.js';
@@ -91,6 +92,7 @@ export function practiceSection({ $, h, btn, card, prefs, store, names, brushes,
             next && btn('pr-guide', `Go back to ${next.name}`, () => lesson(next.id), 'link'),
             h('label', { for: 'pr-pick' }, 'Or choose an opening'), h('select', { id: 'pr-pick', onchange: e => e.target.value && lesson(e.target.value) }, h('option', { value: '' }, 'All openings'), ...[['w', 'As White'], ['b', 'As Black']].map(([c, t]) => h('optgroup', { label: t }, ALL.filter(l => l.color === c).map(l => h('option', { value: l.id }, l.name)))))),
           card('chat', 'teal', 'Play a friend', ...friend.menu(), friend.past()),
+          card('pad', 'butter', 'Minigames', h('div', { class: 'tiles', role: 'group', 'aria-label': 'Minigames' }, h('button', { id: 'mini-mask', 'aria-pressed': 'true' }, emblem('g-mask'), h('span', {}, MEMORY))), h('p', {}, RULE), ...friend.menu('mask')),
           card('target', 'coral', 'From your games', ...own),
           card('star', 'butter', 'Puzzle library', h('p', {}, `Real positions from Lichess. Your puzzle level is ${Math.round(m.rating)}${m.played ? '' : ' to start with'}, and it moves as you solve.`), chips, hard, h('div', { class: 'acts' }, btn('pr-lib', 'Start solving', () => train(theme), 'main'))),
           card('bolt', 'sky', 'Play a bot', g && h('div', { class: 'going' }, h('span', {}, `You have a game going against ${BOTS.find(b => b.id === g.bot)?.name}.`), btn('pr-resume', 'Continue', () => resume(g), 'main')),
@@ -105,21 +107,24 @@ export function practiceSection({ $, h, btn, card, prefs, store, names, brushes,
 
   /* The board, shared by everything here */
   function open(d) {
-    quiet(); if (D !== d) D?.leave?.(); build++; D = d; $('pr-play').dataset.n = build; $('pr-list').hidden = true; $('pr-play').hidden = false; $('pr-promo').hidden = true;
+    quiet(); if (D !== d) D?.leave?.(); build++; D = d; $('pr-play').dataset.n = build; $('pr-list').hidden = true; $('pr-play').hidden = false; $('pr-promo').hidden = true; $('pr-board').querySelector('.count')?.remove(); mask($('pr-board'), false, true);
     const fresh = !ground;
     ground ||= listen(Chessground($('pr-board'), { drawable: { brushes }, premovable: { enabled: false }, movable: { free: false, showDests: true, events: { after: moved } }, animation: { duration: matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 200 } }));
     if (fresh) ground.redrawAll(); scrollTo(0, 0);
   }
-  function board(fen, { last, flip, mine, shapes = [], names, turned }) {
+  function board(fen, { last, flip, mine, shapes = [], names, turned, masked = false }) {
     const c = new Chess(fen), turn = c.turn() === 'w' ? 'white' : 'black', dests = new Map();
     if (mine) for (const m of c.moves({ verbose: true })) dests.set(m.from, [...(dests.get(m.from) || []), m.to]);
-    const you = prefs.get().player || 'You', foe = D?.foe; strips(h, $('pr-top'), $('pr-bottom'), { fen, flip, names: names || { w: flip ? foe || 'White' : you, b: flip ? you : foe || 'Black' } });
-    ground.state.dom.bounds.clear(); ground.set({ fen, orientation: flip && !turned ? 'black' : 'white', turnColor: turn, check: c.inCheck(), lastMove: last ? [last.slice(0, 2), last.slice(2, 4)] : [], movable: { color: mine ? turn : undefined, dests } });
+    const you = prefs.get().player || 'You', foe = D?.foe; strips(h, $('pr-top'), $('pr-bottom'), { fen, flip, masked, names: names || { w: flip ? foe || 'White' : you, b: flip ? you : foe || 'Black' } });
+    mask($('pr-board'), masked);
+    // Hidden pieces give nothing away: no dots for where they can go, and no glow on the king in check.
+    ground.state.dom.bounds.clear(); ground.set({ fen, orientation: flip && !turned ? 'black' : 'white', turnColor: turn, check: !masked && c.inCheck(), lastMove: last ? [last.slice(0, 2), last.slice(2, 4)] : [], movable: { color: mine ? turn : undefined, dests, free: masked, showDests: !masked } });
     ground.setAutoShapes(shapes);
   }
   const arrow = (u, brush) => ({ orig: u.slice(0, 2), dest: u.slice(2, 4), brush });
   function moved(from, to) {
     const me = D, c = new Chess(D.fen()), go = p => { $('pr-promo').hidden = true; if (D === me) D.move(new Chess(D.fen()).move({ from, to, promotion: p })); };
+    if (D.wrong && !c.moves({ verbose: true }).some(m => m.from === from && m.to === to)) { const swap = c.get(to)?.color === c.turn(); D.wrong(swap); if (swap) ground.selectSquare(to); return; }
     if (c.get(from)?.type !== 'p' || !'18'.includes(to[1])) return go();
     $('pr-promo').hidden = false; $('pr-promo').replaceChildren(...[...'qrbn'].map(t => btn('pp-' + t, cap(R.NAME[t]), () => go(t)))); $('pp-q').focus();
   }

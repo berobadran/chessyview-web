@@ -7,10 +7,12 @@ export function material(fen) {
   const lost = s => { const extra = 'nbrq'.split('').reduce((t, k) => t + Math.max(0, (n[s][k] || 0) - START[k]), 0); return 'pnbrq'.split('').flatMap(k => Array(Math.max(0, START[k] - (n[s][k] || 0) - (k === 'p' ? extra : 0))).fill(k)); };
   return { took: { w: lost('b'), b: lost('w') }, ahead: { w: sum.w - sum.b, b: sum.b - sum.w } };
 }
-export function strips(h, top, bottom, { fen, flip, names, more = {} }) {
+export function strips(h, top, bottom, { fen, flip, names, more = {}, masked }) {
   const m = material(fen);
   const fill = (el, c) => {
     const took = m.took[c], count = {}; for (const k of took) count[k] = (count[k] || 0) + 1;
+    // In Memory chess the row only says how many pieces are gone.
+    if (masked) { const n = took.length; el.replaceChildren(h('span', { class: 'whose' }, h('i', { class: 'side ' + c, role: 'img', 'aria-label': c === 'w' ? 'White' : 'Black' }), h('span', {}, names[c])), h('span', { class: 'took cg-wrap masked', role: 'img', 'aria-label': n ? `Captured ${n}` : null, hidden: !n }, h('span', {}, Array.from({ length: n }, () => h('piece', { class: `pawn ${c === 'w' ? 'black' : 'white'}` }))))); return; }
     el.replaceChildren(h('span', { class: 'whose' }, h('i', { class: 'side ' + c, role: 'img', 'aria-label': c === 'w' ? 'White' : 'Black' }), h('span', {}, names[c])),
       h('span', { class: 'took cg-wrap', role: 'img', 'aria-label': took.length ? 'Captured ' + Object.entries(count).map(([k, v]) => `${v} ${NAME[k]}${v > 1 ? 's' : ''}`).join(', ') : null, hidden: !took.length }, Object.entries(count).map(([k, v]) => h('span', {}, Array.from({ length: v }, () => h('piece', { class: `${NAME[k]} ${c === 'w' ? 'black' : 'white'}` }))))),
       m.ahead[c] > 0 && h('b', { class: 'ahead', 'aria-label': `${m.ahead[c]} ahead` }, '+' + m.ahead[c]) || '', more[c] ? h('span', { class: 'clock' }, more[c]) : '');

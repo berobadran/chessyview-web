@@ -1,6 +1,7 @@
 // Play a friend: a private game between two phones, found with an invite code. wire.js carries it, match.js keeps both copies the same.
 import { Chess } from './vendor/chess.js';
 import { sharedBoard, timePicker, clockface, canMate, label } from './shared.js';
+import { countdown, NAME } from './cipher.js';
 import { win } from './sound.js';
 import { connect, newCode, tidy, pretty } from './wire.js';
 import { start, replay, merge, result, seatToMove, spot, behind, undone, left, FREE } from './match.js';
@@ -19,24 +20,26 @@ export function friends({ $, h, btn, card, prefs, open, board, show, review, lis
   let live = null, side = '?', typed = '', trouble = '';
 
   /* The menu */
-  function menu() {
-    if (!offered()) return [table.menu()];
-    const box = h('div', {}), here = () => prefs.get().friendHere === true, fill = () => box.replaceChildren(...(here() ? [table.menu()] : online()).filter(Boolean));
-    fill(); return [h('div', { class: 'segment', role: 'group', 'aria-label': 'Where you play' }, [[false, 'On two phones', 'fr-two'], [true, 'On this phone', 'fr-one']].map(([v, t, id]) => h('button', { id, 'aria-pressed': String(here() === v), onclick: e => { prefs.set({ ...prefs.get(), friendHere: v }); for (const b of e.currentTarget.parentNode.children) b.setAttribute('aria-pressed', String(b === e.currentTarget)); fill(); } }, t))), box];
+  // The same choices for a normal game and for a minigame; x keeps their ids apart.
+  function menu(mode) {
+    const x = mode ? 'mg' : 'fr';
+    if (!offered()) return [table.menu(mode)];
+    const box = h('div', {}), here = () => prefs.get().friendHere === true, fill = () => box.replaceChildren(...(here() ? [table.menu(mode)] : online(mode, x)).filter(Boolean));
+    fill(); return [h('div', { class: 'segment', role: 'group', 'aria-label': 'Where you play' }, [[false, 'On two phones', x + '-two'], [true, 'On this phone', x + '-one']].map(([v, t, id]) => h('button', { id, 'aria-pressed': String(here() === v), onclick: e => { prefs.set({ ...prefs.get(), friendHere: v }); for (const b of e.currentTarget.parentNode.children) b.setAttribute('aria-pressed', String(b === e.currentTarget)); fill(); } }, t))), box];
   }
-  function online() {
-    const name = h('input', { id: 'fr-name', autocomplete: 'off', spellcheck: 'false', maxlength: '24', placeholder: 'What your friend sees', onchange: e => prefs.set({ ...prefs.get(), friendName: clean(e.target.value) }) }); name.value = you();
-    const code = h('input', { id: 'fr-code', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', enterkeyhint: 'go', placeholder: 'ABCD-2345', oninput: e => { typed = e.target.value; }, onkeydown: e => { if (e.key === 'Enter') go(); } }); code.value = typed;
-    const pickTime = timePicker(h, 'fr', () => ({ time: [0, 0], own: false, ...prefs.get().friendTime }), v => prefs.set({ ...prefs.get(), friendTime: { time: [0, 0], own: false, ...prefs.get().friendTime, ...v } }));
-    const go = () => { const c = tidy(code.value); if (!c) { trouble = code.value.trim() ? 'That code isn’t complete. It has 8 letters and numbers.' : 'Type the code your friend sent you.'; $('fr-msg').textContent = trouble; return code.focus(); } typed = trouble = ''; code.blur(); join(c); };
-    const ms = all(), sides = [['w', 'White'], ['?', 'Random'], ['b', 'Black']];
-    return [ms.length > 0 && h('ul', { class: 'lines going-on' }, ms.map((m, i) => h('li', {}, h('button', { id: 'fr-game-' + i, onclick: () => enter(m) }, h('span', {}, h('b', {}, m.friend ? `You and ${m.friend}` : m.seat === 'h' ? 'Waiting for your friend' : 'Joining your friend'), h('small', {}, m.game && m.friend ? result(m.game) ? 'Finished' : (seatToMove(m.game) === m.seat ? 'Your move' : 'Their move') + (m.game.time ? `, ${label(m.game.time)}` : '') : `Code ${pretty(m.code)}`)))))),
-      h('label', { for: 'fr-code' }, 'Got a code?'), h('div', { class: 'seek' }, code, btn('fr-join', 'Join', go, 'main')), h('p', { id: 'fr-msg', class: 'err', role: 'status' }, trouble),
+  function online(mode, x) {
+    const name = h('input', { id: x + '-name', autocomplete: 'off', spellcheck: 'false', maxlength: '24', placeholder: 'What your friend sees', onchange: e => prefs.set({ ...prefs.get(), friendName: clean(e.target.value) }) }); name.value = you();
+    const code = h('input', { id: x + '-code', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', enterkeyhint: 'go', placeholder: 'ABCD-2345', oninput: e => { typed = e.target.value; }, onkeydown: e => { if (e.key === 'Enter') go(); } }); code.value = typed;
+    const pickTime = timePicker(h, x, () => ({ time: [0, 0], own: false, ...prefs.get().friendTime }), v => prefs.set({ ...prefs.get(), friendTime: { time: [0, 0], own: false, ...prefs.get().friendTime, ...v } }));
+    const go = () => { const c = tidy(code.value); if (!c) { trouble = code.value.trim() ? 'That code isn’t complete. It has 8 letters and numbers.' : 'Type the code your friend sent you.'; $(x + '-msg').textContent = trouble; return code.focus(); } typed = trouble = ''; code.blur(); join(c); };
+    const ms = all().filter(m => (m.game?.mode || null) === (mode || null)), sides = [['w', 'White'], ['?', 'Random'], ['b', 'Black']];
+    return [ms.length > 0 && h('ul', { class: 'lines going-on' }, ms.map((m, i) => h('li', {}, h('button', { id: x + '-game-' + i, onclick: () => enter(m) }, h('span', {}, h('b', {}, m.friend ? `You and ${m.friend}` : m.seat === 'h' ? 'Waiting for your friend' : 'Joining your friend'), h('small', {}, m.game && m.friend ? result(m.game) ? 'Finished' : (seatToMove(m.game) === m.seat ? 'Your move' : 'Their move') + (m.game.time ? `, ${label(m.game.time)}` : '') : `Code ${pretty(m.code)}`)))))),
+      h('label', { for: x + '-code' }, 'Got a code?'), h('div', { class: 'seek' }, code, btn(x + '-join', 'Join', go, 'main')), h('p', { id: x + '-msg', class: 'err', role: 'status' }, trouble),
       h('h4', {}, 'Start a new game'), h('p', {}, 'You get a link to send, or a code to read out. Only someone who has it can join.'),
-      h('label', { for: 'fr-name' }, 'Your name'), name,
-      h('div', { class: 'segment', role: 'group', 'aria-label': 'Your side' }, sides.map(([k, t]) => h('button', { id: 'fr-side-' + (k === '?' ? 'r' : k), 'aria-pressed': String(side === k), onclick: e => { side = k; for (const b of e.currentTarget.parentNode.children) b.setAttribute('aria-pressed', String(b === e.currentTarget)); } }, t))),
+      h('label', { for: x + '-name' }, 'Your name'), name,
+      h('div', { class: 'segment', role: 'group', 'aria-label': 'Your side' }, sides.map(([k, t]) => h('button', { id: x + '-side-' + (k === '?' ? 'r' : k), 'aria-pressed': String(side === k), onclick: e => { side = k; for (const b of e.currentTarget.parentNode.children) b.setAttribute('aria-pressed', String(b === e.currentTarget)); } }, t))),
       h('p', { class: 'lab' }, 'Time for each player'), pickTime,
-      h('div', { class: 'acts' }, btn('fr-new', 'Create the invite', create, 'main'))];
+      h('div', { class: 'acts' }, btn(x + '-new', 'Create the invite', () => create(mode), 'main'))];
   }
   function history() {
     const l = past(); if (!l.length) return null;
@@ -44,15 +47,15 @@ export function friends({ $, h, btn, card, prefs, open, board, show, review, lis
   }
 
   /* One game */
-  const create = () => { const white = side === 'w' || side === '?' && Math.random() < .5 ? 'h' : 'g'; const m = { code: newCode(), seat: 'h', game: start(white, prefs.get().friendTime?.time[0] ? prefs.get().friendTime.time : null), t: 0, heard: 0 }; save(m); enter(m); };
+  const create = mode => { const white = side === 'w' || side === '?' && Math.random() < .5 ? 'h' : 'g'; const m = { code: newCode(), seat: 'h', game: start(white, prefs.get().friendTime?.time[0] ? prefs.get().friendTime.time : null, mode), t: 0, heard: 0 }; save(m); enter(m); };
   function join(code) { const m = all().find(x => x.code === code); enter(m || { code, seat: 'g', game: null, t: 0, heard: 0, looking: true }); }
 
   function enter(m) {
     if (live && live.m.code !== m.code) live.close();
     if (live) { live.show(); return; }
-    let wire = null, up = false, seen = 0, beat = 0, drop = 0, asked = 0, named = !!you(), shut = false, sure = false, taken = false, note = '', copied = '', seats = {}, wait = 0, wonAt = null;
-    const D = { get foe() { return pal(m); }, fen: () => (m.game ? replay(m.game.moves) : new Chess()).fen(), move: x => { if (taken || !m.game || result(m.game) || seatToMove(m.game) !== m.seat) return draw(); const g = m.game, used = running() ? Math.max(0, Date.now() - since()) : 0; if (running() && left(g, m.seat) - used <= 0) return flag(m.seat);
-      if (offer()) m.no = m.their.id; note = ''; sure = false; change({ moves: [...g.moves, x.san], spent: g.time ? [...g.spent, used] : [] }); }, leave: () => table.awake(false) };
+    let wire = null, up = false, seen = 0, beat = 0, drop = 0, asked = 0, named = !!you(), shut = false, sure = false, taken = false, note = '', copied = '', seats = {}, wait = 0, wonAt = null, counting = false, slip = false;
+    const masked = () => m.game?.mode === 'mask', D = { get foe() { return pal(m); }, fen: () => (m.game ? replay(m.game.moves) : new Chess()).fen(), get wrong() { return masked() ? swap => { slip ||= !swap; draw(); } : undefined; }, move: x => { if (taken || counting || !m.game || result(m.game) || seatToMove(m.game) !== m.seat) return draw(); const g = m.game, used = running() ? Math.max(0, Date.now() - since()) : 0; if (running() && left(g, m.seat) - used <= 0) return flag(m.seat);
+      if (offer()) m.no = m.their.id; note = ''; sure = slip = false; change({ moves: [...g.moves, x.san], spent: g.time ? [...g.spent, used] : [] }); }, leave: () => table.awake(false) };
     // The clock. Each phone times its own side; since says when the player to move got the move, on this phone's clock.
     let tick = 0, upAt = 0, lag = null, lit = false;
     const key = g => [g.n, g.r, g.moves.length].join('.'), timed = () => !!(m.game?.time && m.friend && !m.plain), running = () => timed() && m.game.moves.length >= FREE && !result(m.game);
@@ -68,13 +71,13 @@ export function friends({ $, h, btn, card, prefs, open, board, show, review, lis
     const waiting = () => { const a = m.ask, g = m.game; if (!a || a.n !== g.n || a.r !== g.r) return null; const d = g.moves.length - a.l; return a.k === 'again' ? result(g) && a : a.k === 'back' ? d === 0 && !g.end && a : d < 2 && !result(g) && a; };
 
     const change = g => { m.game = { ...m.game, ...(g.moves ? { at: Date.now(), by: m.seat } : null), ...g }; settle(); publish(); draw(); };
-    const publish = () => { if (m.looking || taken) return; m.t = Math.max(Date.now(), (m.t || 0) + 1); save(m); wire?.keep({ v: 1, id: me(), t: m.t, name: you(), game: m.friend || m.seat === 'g' ? m.game : null, ask: waiting() ? m.ask : null, no: m.no || 0, c: 1, time: m.game?.time || null }); };
+    const publish = () => { if (m.looking || taken) return; m.t = Math.max(Date.now(), (m.t || 0) + 1); save(m); wire?.keep({ v: 1, id: me(), t: m.t, name: you(), game: m.friend || m.seat === 'g' ? m.game : null, ask: waiting() ? m.ask : null, no: m.no || 0, c: 1, time: m.game?.time || null, mode: m.game?.mode || null, mg: 1 }); };
     const ping = hi => { if (!m.looking && !taken) wire?.ping({ v: 1, id: me(), hi, now: Date.now(), at: m.game && spot(m.game) }); };
     // Finished games go into the history. Taking a move back after mate takes the result out again.
     function settle() {
       const g = m.game, r = over(), key = m.code + g.n, rest = past().filter(x => x.key !== key), was = rest.length !== past().length; if (!r) { wonAt = null; if (was) prefs.set({ ...prefs.get(), friendGames: rest }); return; }
       const c = colour(m), won = r.res === '1/2-1/2' ? .5 : (r.res === '1-0') === (c === 'w') ? 1 : 0, d = new Date(), date = [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')], mine = you() || 'You';
-      const pgn = `[Event "Game with a friend"]\n[Date "${date.join('.')}"]\n[White "${c === 'w' ? mine : pal(m)}"]\n[Black "${c === 'b' ? mine : pal(m)}"]\n[Result "${r.res}"]\n${g.time ? `[TimeControl "${g.time[0] * 60}+${g.time[1]}"]\n` : ''}\n${g.moves.map((s, i) => (i % 2 ? '' : i / 2 + 1 + '. ') + s).join(' ')} ${r.res}`;
+      const pgn = `[Event "${g.mode ? NAME : 'Game with a friend'}"]\n[Date "${date.join('.')}"]\n[White "${c === 'w' ? mine : pal(m)}"]\n[Black "${c === 'b' ? mine : pal(m)}"]\n[Result "${r.res}"]\n${g.time ? `[TimeControl "${g.time[0] * 60}+${g.time[1]}"]\n` : ''}\n${g.moves.map((s, i) => (i % 2 ? '' : i / 2 + 1 + '. ') + s).join(' ')} ${r.res}`;
       m.pgn = pgn; if (g.moves.length > 1) prefs.set({ ...prefs.get(), friendGames: [{ key, friend: pal(m), side: c, won, pgn, moves: Math.ceil(g.moves.length / 2), date: date.join('-') }, ...rest].slice(0, 40) });
       if (won === 1 && wonAt !== key) { wonAt = key; if (now() === D) win($('pr-board')); }
     }
@@ -85,7 +88,7 @@ export function friends({ $, h, btn, card, prefs, open, board, show, review, lis
       if ('hi' in n) { const was = here(); seen = Date.now(); if (Number.isFinite(n.now) && n.now !== lag) { lag = n.now; m.skew = seen - n.now; } if (n.hi) ping(false); if (m.game && (!n.at || behind(m.game, n.at))) publish(); if (!was) draw(); clearTimeout(drop); drop = setTimeout(draw, 51000); return; }
       if (!(n.t > m.heard)) return;
       const first = !m.friend; m.heard = n.t; m.friend = clean(n.name) || 'Your friend';
-      m.plain = n.c !== 1; const before = m.game; if (n.game) m.game = merge(m.game, n.game, seat);
+      m.plain = n.c !== 1; m.old = n.mg !== 1; const before = m.game; if (n.game) m.game = merge(m.game, n.game, seat);
       // A move that just arrived starts the clock now; one that waited while this phone was away has been running since it was played.
       if (m.game?.time && m.game !== before && m.game.by !== m.seat) { const t = Date.now(), at = m.game.at + (m.skew || 0); m.mark = { key: key(m.game), t: Math.abs(t - at) < (m.skew == null ? 15000 : 3000) ? t : Math.min(t, at) }; }
       m.their = n.ask && ['draw', 'back', 'again'].includes(n.ask.k) ? n.ask : null;
@@ -109,18 +112,22 @@ export function friends({ $, h, btn, card, prefs, open, board, show, review, lis
       const g = m.game, state = !up ? h('p', { class: 'near off' }, asked && Date.now() - asked > 12000 ? 'No connection yet. Check your internet; it keeps trying.' : 'Connecting…') : null;
       const you_ = you() || 'You', flip = g && m.friend ? colour(m) === 'b' : false, names = g && m.friend ? { w: flip ? pal(m) : you_, b: flip ? you_ : pal(m) } : { w: 'White', b: 'Black' };
       const c = g && m.friend ? replay(g.moves) : new Chess(), h2 = c.history({ verbose: true }), last = h2.at(-1), r = over(), mine = g && m.friend && !r && !taken && seatToMove(g) === m.seat;
-      board(c.fen(), { last: last?.lan, flip, mine, names });
+      // Each phone shows the pieces once per game, before they hide.
+      const peek = masked() && m.friend && !r && !taken && !g.moves.length && m.saw !== g.n, hide = !!(g && m.friend && masked() && !r && !peek);
+      if (!hide) slip = false; board(c.fen(), { last: last?.lan, flip, mine: mine && !peek, masked: hide, names });
+      if (peek && !counting) { counting = true; countdown(h, $('pr-board'), null, ok => { counting = false; if (ok) { m.saw = g.n; save(m); } if (now() === D) draw(); }); }
+      const kind = masked() ? NAME : 'Playing a friend';
       if (taken) return show('Play a friend', pretty(m.code), h('h2', {}, 'This game is open on another device'), h('p', {}, 'Only one of your devices can hold your side of the board.'), h('div', { class: 'acts' }, btn('fr-here', 'Continue here', () => { taken = false; publish(); ping(true); draw(); }, 'main')));
       if (m.looking) {
         if (seats.h && seats.g) return show('Join a friend', pretty(m.code), h('h2', {}, 'This game already has two players'), h('p', {}, 'If one of them is you, on another device or after clearing the app, you can carry on from here.'), h('div', { class: 'acts' }, btn('fr-as-h', `I’m ${seats.h.name || 'the one who started it'}`, () => sit('h')), btn('fr-as-g', `I’m ${seats.g.name || 'the one who joined'}`, () => sit('g'))));
         if (seats.h && !named) { const old = $('fr-me')?.value || '', focus = document.activeElement?.id === 'fr-me', f = h('input', { id: 'fr-me', autocomplete: 'off', spellcheck: 'false', maxlength: '24', enterkeyhint: 'go', onkeydown: e => { if (e.key === 'Enter') { e.target.blur(); enterAs(); } } }); f.value = old;
-          show('Join a friend', pretty(m.code), h('h2', {}, `${seats.h.name || 'A friend'} invited you to a game`), seats.h.n.time && h('p', {}, `${label(seats.h.n.time)} for each player.`), h('label', { for: 'fr-me' }, 'Your name'), f, h('div', { class: 'acts' }, btn('fr-go', 'Join the game', enterAs, 'main'), btn('fr-cancel', 'Cancel', leave, 'quiet'))); if (focus) f.focus(); return; }
+          show('Join a friend', pretty(m.code), h('h2', {}, `${seats.h.name || 'A friend'} invited you to ${seats.h.n.mode === 'mask' ? NAME : 'a game'}`), seats.h.n.mode === 'mask' && h('p', {}, 'After three seconds all pieces look the same. Remember which is which.'), seats.h.n.time && h('p', {}, `${label(seats.h.n.time)} for each player.`), h('label', { for: 'fr-me' }, 'Your name'), f, h('div', { class: 'acts' }, btn('fr-go', 'Join the game', enterAs, 'main'), btn('fr-cancel', 'Cancel', leave, 'quiet'))); if (focus) f.focus(); return; }
         return show('Join a friend', pretty(m.code), h('h2', {}, seats.h ? 'Joining…' : 'Looking for your friend’s game'), h('p', { class: 'code' }, pretty(m.code)), h('p', {}, up && Date.now() - asked > 9000 ? 'No game with this code yet. Check the code with your friend, or keep this open until they start it.' : 'This takes a few seconds.'), state, h('div', { class: 'acts' }, btn('fr-cancel', 'Cancel', leave, 'quiet')));
       }
       if (!m.friend || !g) return m.seat === 'g' ? show('Join a friend', pretty(m.code), h('h2', {}, 'Joining…'), state, h('div', { class: 'acts' }, btn('fr-cancel', 'Cancel', leave, 'quiet')))
-        : show('Play a friend', pretty(m.code), h('h2', {}, 'Invite your friend'), h('p', { class: 'code', id: 'fr-shown' }, pretty(m.code)), h('p', {}, `${g.time ? `${label(g.time)} for each player. ` : ''}Send the link, or have your friend type this code under Practice, Friend. The game starts here as soon as they join.`), state, copied && h('p', { role: 'status' }, copied), h('div', { class: 'acts' }, navigator.share && btn('fr-share', 'Send the link', share, 'main'), btn('fr-copy', 'Copy the link', copy, navigator.share ? '' : 'main'), btn('fr-cancel', 'Cancel', leave, 'quiet')));
+        : show('Play a friend', pretty(m.code), h('h2', {}, 'Invite your friend'), h('p', { class: 'code', id: 'fr-shown' }, pretty(m.code)), h('p', {}, `${g.mode ? NAME + '. ' : ''}${g.time ? `${label(g.time)} for each player. ` : ''}Send the link, or have your friend type this code under Practice, ${g.mode ? 'Minigames' : 'Friend'}. The game starts here as soon as they join.`), state, copied && h('p', { role: 'status' }, copied), h('div', { class: 'acts' }, navigator.share && btn('fr-share', 'Send the link', share, 'main'), btn('fr-copy', 'Copy the link', copy, navigator.share ? '' : 'main'), btn('fr-cancel', 'Cancel', leave, 'quiet')));
       const a = offer(), w = waiting(), who = pal(m), sans = h2.map(m => m.san);
-      const strip = sans.length ? h('div', { class: 'line played' }, sans.map((s, i) => h('button', { disabled: true, 'aria-current': i === sans.length - 1 || null }, (i % 2 ? '' : i / 2 + 1 + '. ') + s))) : null;
+      const strip = sans.length && !hide ? h('div', { class: 'line played' }, sans.map((s, i) => h('button', { disabled: true, 'aria-current': i === sans.length - 1 || null }, (i % 2 ? '' : i / 2 + 1 + '. ') + s))) : null;
       const box = a && h('section', { class: 'offer', role: 'status' }, h('p', {}, a.k === 'draw' ? `${who} offers a draw.` : a.k === 'back' ? `${who} asks to take back the last move.` : `${who} wants to play again.`), h('div', { class: 'two-acts' }, btn('fr-yes', { draw: 'Accept the draw', back: 'Allow it', again: 'Play again' }[a.k], () => accept(a), 'main'), btn('fr-no', a.k === 'again' ? 'Not now' : 'Decline', () => { m.no = a.id; publish(); draw(); })));
       const said = w ? { draw: `You offered a draw. ${who} can accept or play on.`, back: `You asked ${who} to take the move back.`, again: `You asked ${who} for another game.` }[w.k] : note ? /^[A-Z]/.test(note) ? note : `${who} ${note}` : '';
       const away = state || h('p', { class: 'near ' + (here() ? 'on' : 'off') }, here() ? `${who} is here` : `${who} isn’t in the app right now. ${r ? '' : running() ? 'The clocks keep running.' : 'Your moves reach them when they open the game.'}`);
@@ -128,13 +135,13 @@ export function friends({ $, h, btn, card, prefs, open, board, show, review, lis
       if ((timed() && !r) !== lit) table.awake(lit = timed() && !r);
       if (r) {
         const won = r.res === '1/2-1/2' ? .5 : (r.res === '1-0') === (colour(m) === 'w') ? 1 : 0, why = r.why === 'time' ? won === .5 ? 'Time ran out, but there isn’t enough left on the board to give mate.' : won ? `${who} ran out of time.` : 'You ran out of time.' : r.why === 'resign' ? won ? `${who} resigned.` : 'You resigned.' : { mate: `Checkmate on move ${Math.ceil(sans.length / 2)}.`, stale: 'Stalemate: no legal move and no check.', few: 'Neither side has enough left to give mate.', three: 'The same position came up three times.', fifty: 'Fifty moves without a capture or pawn move.', agreed: 'You agreed to a draw.' }[r.why];
-        show(who, 'Playing a friend', h('h2', {}, won === 1 ? `You beat ${who}` : won ? 'A draw' : `${who} won`), h('p', {}, why, sans.length > 1 ? ' The review shows where the game turned.' : ''), clocks, box, said && h('p', { role: 'status' }, said), away, strip,
+        show(who, kind, h('h2', {}, won === 1 ? `You beat ${who}` : won ? 'A draw' : `${who} won`), h('p', {}, why, sans.length > 1 ? ' The review shows where the game turned.' : ''), clocks, box, said && h('p', { role: 'status' }, said), away, strip,
           h('div', { class: 'acts' }, sans.length > 1 && btn('pr-review', 'Review', () => review(m.pgn, colour(m)), 'main'), h('button', { id: 'fr-again', disabled: !!w || a?.k === 'again', onclick: () => ask('again') }, 'Play again'), !g.end && h('button', { id: 'fr-back', disabled: !!w || !undone(g, m.seat), onclick: () => ask('back') }, 'Take back'), btn('fr-drop', 'Remove', () => { forget(m.code); if (here()) wire.wipe(); setTimeout(close, 500); list(); }, 'quiet')));
-      } else show(who, 'Playing a friend', h('h2', { 'aria-live': 'polite' }, mine ? c.inCheck() ? 'You’re in check' : 'Your move' : `${who} to move`), clocks, box, said && h('p', { role: 'status' }, said), old, !box && !said && timed() && !running() && h('p', {}, 'The clocks start once you’ve both made a move.'), !box && !said && !clocks && h('p', {}, last ? `${last.color === colour(m) ? 'You' : who} played ${last.san}.` : `You have ${colour(m) === 'w' ? 'White' : 'Black'}.`), away, strip,
+      } else show(who, kind, h('h2', { 'aria-live': 'polite' }, peek ? 'Remember the pieces' : mine ? c.inCheck() ? 'You’re in check' : 'Your move' : `${who} to move`), clocks, box, said && h('p', { role: 'status' }, said), slip && h('p', { role: 'status' }, 'That piece can’t go there.'), old, masked() && m.old && h('p', {}, `${who} has an older version of the app and sees normal pieces.`), !box && !said && timed() && !running() && h('p', {}, 'The clocks start once you’ve both made a move.'), !box && !said && !clocks && h('p', {}, last ? `${last.color === colour(m) ? 'You' : who} ${hide ? `moved ${last.from} to ${last.to}` : `played ${last.san}`}.` : `You have ${colour(m) === 'w' ? 'White' : 'Black'}.`), away, strip,
         h('div', { class: 'acts' }, h('button', { id: 'fr-back', disabled: !!w || !undone(g, m.seat), onclick: () => ask('back') }, 'Take back'), h('button', { id: 'fr-draw', disabled: !!w || a?.k === 'draw' || sans.length < 2, onclick: () => ask('draw') }, 'Offer draw'), sure ? btn('fr-quit', 'Yes, resign', () => change({ end: { res: colour(m) === 'w' ? '0-1' : '1-0', why: 'resign' } }), 'main') : btn('fr-quit', 'Resign', () => { sure = true; draw(); }, 'quiet')));
       if (strip) strip.scrollLeft = strip.scrollWidth;
     }
-    const url = HOME + '#join=' + m.code, text = `Play chess with me on Chessyview. If the link doesn’t open the game, the code is ${pretty(m.code)}.`;
+    const url = HOME + '#join=' + m.code, text = `Play ${m.game?.mode ? NAME : 'chess'} with me on Chessyview. If the link doesn’t open the game, the code is ${pretty(m.code)}.`;
     const share = () => navigator.share({ title: 'Chessyview', text, url }).catch(e => { if (e.name !== 'AbortError') copy(); });
     const copy = async () => { try { await navigator.clipboard.writeText(url); copied = 'Link copied. Paste it in a message to your friend.'; } catch { copied = 'Couldn’t copy the link. Read out the code instead.'; } draw(); };
     const leave = () => { forget(m.code); if (!m.looking) wire?.wipe(); setTimeout(close, 400); list(); };

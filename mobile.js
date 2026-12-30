@@ -48,7 +48,7 @@ export function mobile({ $, h, prefs }) {
     cards.forEach((c, i) => c.hidden = names[i] !== now); box.querySelector('.pagehead').after(row);
   };
   const watch = (id, key, short) => new MutationObserver(() => { if (!$(id).querySelector('.parts')) pickPart($(id), key, short); }).observe($(id), { childList: true });
-  watch('pr-list', 'pr', { 'Learn with the coach': 'Coach', 'From your games': 'Your games', 'Puzzle library': 'Puzzles', 'Play a bot': 'Bots', 'Play a friend': 'Friend', 'Your bot games': 'History' });
+  watch('pr-list', 'pr', { 'Learn with the coach': 'Coach', 'From your games': 'Your games', 'Puzzle library': 'Puzzles', 'Play a bot': 'Bots', 'Play a friend': 'Friend', Minigames: 'Minigames', 'Your bot games': 'History' });
 
   /* Which screen this is */
   const NAMES = { games: 'My games', progress: 'How I play', openings: 'Openings', practice: 'Practice', busy: 'Reviewing' };
@@ -83,5 +83,7 @@ export function mobile({ $, h, prefs }) {
 
   /* The keyboard needs the room the bottom bar takes */
   const text = e => e.matches?.('textarea,input:not([type=radio],[type=checkbox],[type=range],[type=file])');
-  addEventListener('focusin', e => root.classList.toggle('typing', text(e.target))); addEventListener('focusout', () => root.classList.remove('typing'));
+  // It comes back a moment after the last field is left, so it never slides under a finger that is already pressing a button.
+  let typing = 0; const bar = () => { clearTimeout(typing); if (text(document.activeElement)) root.classList.add('typing'); else typing = setTimeout(() => root.classList.remove('typing'), 350); };
+  addEventListener('focusin', bar); addEventListener('focusout', () => setTimeout(bar));
 }

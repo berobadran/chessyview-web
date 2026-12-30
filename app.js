@@ -66,6 +66,7 @@ function view(v) {
   library(); scrollTo(0, 0);
 }
 const ICONS = {
+  pad: '<path d="M7.500 7h9c3 0 4.500 3.500 4.500 7 0 4-3.500 4.500-5 1.500l-.5-1h-7l-.5 1C6.500 18.500 3 18 3 14c0-3.500 1.500-7 4.500-7zM8 9.500v3M6.500 11h3"/>',
   target: '<circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".6"/>', trend: '<path d="M3 17l6-6 4 4 8-9M15 6h6v6"/>',
   phases: '<path d="M5 20V11M12 20V4M19 20v-6"/>', bolt: '<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>', flag: '<path d="M6 21V4M6 5h11l-2.500 4L17 13H6"/>',
   star: '<path d="M12 4l2.500 5.200 5.600.8-4 4 1 5.600-5.100-2.700-5 2.700 1-5.600-4.100-4 5.600-.8z"/>', clock: '<circle cx="12" cy="12" r="8.500"/><path d="M12 7v5l3.500 2"/>',
@@ -807,6 +808,7 @@ const boot = async d => {
 hot?.ready ? hot.ready(boot) : boot(hot?.data);
 // Playing a friend: the button at home, and links that carry an invite code.
 $('with-friend').onclick = () => { parts.pr = 'Play a friend'; leave('practice'); };
+$('with-mini').onclick = () => { parts.pr = 'Minigames'; leave('practice'); };
 if (practice.friend.offered()) {
   const join = () => { if (/[#&]join=/i.test(location.hash)) { leave('practice'); practice.friend.invited(); } }; addEventListener('hashchange', join); setTimeout(join);
 }

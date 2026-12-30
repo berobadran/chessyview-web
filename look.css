@@ -1,16 +1,16 @@
-/* The look: one calm surface, a serif for titles, round controls and hairlines. Colors come from style.css; layout from style.css and mobile.css. */
-:root{--serif:"Source Serif 4","New York",ui-serif,Georgia,serif;--hair:light-dark(#0c2a3320,#dff3f51c);--raise:light-dark(#fff,#2a606d);--quick:.18s cubic-bezier(.2,.7,.3,1)}
+/* The look: one calm surface, round controls and hairlines. Colors come from style.css; layout from style.css and mobile.css. */
+:root{--title:Lexend,-apple-system,Inter,sans-serif;--hair:light-dark(#0c2a3320,#dff3f51c);--raise:light-dark(#fff,#2a606d);--quick:.18s cubic-bezier(.2,.7,.3,1)}
 body{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility}
-h1,h2,h3,h4,#game-title b,.lead,:is(#drill-name,#pr-name) b{font-family:var(--serif);font-weight:500;letter-spacing:-.012em}
-h2{font-size:26px}h4{font-weight:600}b,strong{font-weight:600}
+h1,h2,h3,#game-title b,.lead,:is(#drill-name,#pr-name) b{font-family:var(--title);font-weight:700;letter-spacing:-.015em}
+h2{font-size:23px}h4{font-weight:600}b,strong{font-weight:600}
 :focus-visible,.file:focus-within{outline:2px solid var(--act);outline-offset:2px}
 /* top */
 header{background:var(--bg);color:var(--ink)}header>div{padding-block:14px}
-h1{font:500 21px/1.1 var(--serif);gap:9px}h1 svg{width:30px;height:30px;padding:0;background:none;fill:light-dark(#0d5a69,var(--butter))}
+h1{font:700 18px/1.1 var(--title);gap:9px}h1 svg{width:30px;height:30px;padding:0;background:none;fill:light-dark(#0d5a69,var(--butter))}
 nav button,#sound,#theme{color:var(--soft)}nav button{font-weight:500;border-radius:99px}nav button:hover,#sound:hover,#theme:hover{background:var(--hair);color:var(--ink)}nav [aria-current],nav [aria-current]:hover{background:var(--hair);color:var(--ink)}
 /* surfaces */
 .card,.hero,.preview{border-radius:22px;box-shadow:none;border:1px solid var(--hair)}:root .hero{border-color:transparent}.hero{border-radius:24px}
-.card>h3{text-transform:none;letter-spacing:-.012em;font-size:20px;gap:11px;margin-bottom:12px}
+.card>h3{text-transform:none;letter-spacing:-.012em;font-size:16px;gap:10px;margin-bottom:10px}
 .chip{border-radius:11px}.card>h3 .chip,.chip.teal,.chip.butter,.chip.coral,.chip.sky{--t:var(--mint);background:light-dark(color-mix(in srgb,var(--t) 55%,#fff),color-mix(in srgb,var(--t) 15%,transparent))}.chip.butter{--t:var(--butter)!important}.chip.coral{--t:var(--peach)!important}.chip.sky{--t:var(--sky)!important}.card>h3 .chip svg{stroke:light-dark(#0d3b46,var(--t));stroke-width:1.8}
 .turn .focus{border-color:transparent}.graph,#graph{border-radius:12px}.meter,.meter i{border-radius:9px}.odds i,.bars i{border-radius:9px;height:8px}.tip{border-radius:12px}
 /* controls */
@@ -28,14 +28,14 @@ form label,legend{font-weight:500}fieldset label{border:1px solid var(--hair);bo
 .tag{border-radius:99px;font-weight:600;font-size:13px}.res{border-radius:99px;font-weight:600}
 /* words */
 .lesson{border-radius:20px;border:1px solid light-dark(#f2c75b80,#f2c75b2e);background:light-dark(#fff4de,#2c2b18)}.lesson.on{border-color:light-dark(#7fcdb980,#7fcdb92e);background:light-dark(#e6f7f1,#0f3b38)}
-.lesson h3{font-weight:500;letter-spacing:-.01em}.lesson h3 small{font-weight:500}.lesson .chip{background:none;border-radius:0}.lesson .chip svg{fill:light-dark(#0d5a69,var(--butter))}.lesson .why{font-weight:400}
+.lesson h3{font-weight:700;letter-spacing:-.01em}.lesson h3 small{font-weight:500}.lesson .chip{background:none;border-radius:0}.lesson .chip svg{fill:light-dark(#0d5a69,var(--butter))}.lesson .why{font-weight:400}
 .verdict{border-radius:16px}.line button{border-radius:9px}.stops button{border-radius:99px;border:1px solid var(--hair);background:none}.stops [aria-current]{border:1px solid var(--act);background:var(--field)}
 .offer,.back-there,.clockface{border-radius:18px}.took.cg-wrap{border-radius:8px}
 /* tiles and lists */
 .bots button,.times button,.tiles button{border-radius:18px;background:var(--field);transition:background var(--quick),transform var(--quick)}.times button b,.bots b{font-weight:600}.face{border-radius:26%}
 .tiles [aria-pressed=true],.times [aria-pressed=true]{background:var(--raise);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--act)}.times [aria-pressed=true] small{color:var(--soft)}
 .lines li+li,.group,#found li+li{border-color:var(--hair)}.lines button{border-radius:14px}#found{border-radius:18px;border-color:var(--hair)}
-.empty{background:none;border:0}.empty h2{font-size:28px;font-weight:400}
+.empty{background:none;border:0}.empty h2{font-size:21px}
 .code{letter-spacing:.08em}
 cg-board{border-radius:10px}.board,.board cg-container{border-radius:10px}#bar{border-radius:6px}
 dialog.card{border-radius:26px;border-color:var(--hair)}dialog.card::backdrop{background:#02101599;backdrop-filter:blur(3px)}
@@ -45,36 +45,54 @@ dialog.card{border-radius:26px;border-color:var(--hair)}dialog.card::backdrop{ba
 @media(max-width:719px){
 /* bars that belong to the page */
 .app header{background:linear-gradient(light-dark(var(--deep),var(--bg)) env(safe-area-inset-top),var(--bg) 0)}.app header>div{height:56px;padding:0 10px 0 18px!important}
-.app body:not([data-view=home]) #bar-title{font:400 27px/1.2 var(--serif)}.app.focus #bar-title{font:500 15.5px/1.2 -apple-system,Inter,sans-serif!important;letter-spacing:0;text-align:start}
+.app body:not([data-view=home]) #bar-title{font:700 20px/1.2 var(--title)}.app.focus #bar-title{font:500 15.5px/1.2 -apple-system,Inter,sans-serif!important;letter-spacing:0;text-align:start}
 .app #sound,.app #bar-back{width:40px;height:40px;padding:9px;min-height:0;border-radius:50%;color:var(--ink);background:var(--field)}.app #sound svg,.app #bar-back svg{width:22px;height:22px;stroke-width:1.7}.app #sound circle{fill:var(--field)}.app.focus header>div{padding-inline:10px!important}.app.focus #bar-back{margin:0}
 .app body[data-view=review] :is(#bar-undo,#bar-redo){width:40px;height:40px;min-height:0;padding:9px;border-radius:50%;color:var(--ink);background:none}.app :is(#bar-undo,#bar-redo) svg{width:22px!important;height:22px!important;stroke-width:1.7!important}.app header .tools{gap:2px;align-items:center}
 nav,.app nav{background:var(--bg);border-top:1px solid var(--hair)}.app nav button{color:var(--soft);font-weight:500;gap:2px}.app nav button svg{stroke-width:1.7;width:26px;height:26px;padding:1px}.app nav [aria-current]{color:var(--ink)}.app nav [aria-current] svg{background:none;color:light-dark(#0d5a69,var(--butter))}
 .app main{padding:8px 16px 28px}.app .cards{gap:14px}.app .card{padding:18px 16px}
 /* home: a greeting and one box to type in */
 .app #home{min-height:100%;align-content:center;padding-bottom:7vh}.app.ready #home{align-content:start;padding:0}
-.app #greet{display:grid;justify-items:center;gap:12px;margin:0 0 26px;font:400 31px/1.15 var(--serif);letter-spacing:-.018em;text-align:center;text-wrap:balance}#greet svg{width:42px;height:42px;fill:light-dark(#0d5a69,var(--butter))}.app.ready #greet,.app.typing #greet{display:none}
+.app #greet{display:grid;justify-items:center;gap:12px;margin:0 0 26px;font:700 24px/1.2 var(--title);letter-spacing:-.02em;text-align:center;text-wrap:balance}#greet svg{width:42px;height:42px;fill:light-dark(#0d5a69,var(--butter))}.app.ready #greet,.app.typing #greet{display:none}
 .app #import-form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px 10px;padding:0;border:0}.app #import-form>*{grid-column:1/-1}
 .app:not(.ready) #by-paste{order:-1;background:var(--card);border:1px solid var(--hair);border-radius:26px;padding:6px 8px 8px}.app #by-paste>h2{display:none}.app #pgn{border:0;background:none;resize:none;min-height:86px;height:86px;padding:12px;border-radius:20px}
 .app:not(.ready) #by-paste .row{display:flex;align-items:center;gap:8px;margin:0}.app #by-paste .file{order:-2;flex:none;width:44px;height:44px;min-height:0;padding:10px;color:var(--ink);background:var(--field)}.app .file svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}.app #example{order:-1;margin-inline-end:auto;min-height:44px;padding-inline:14px;font-size:15px}.app #paste{min-height:44px;font-size:15.5px;padding-inline:22px;grid-column:auto}
-.app #import-form>.segment{order:2;grid-column:1;padding:0;background:none!important;width:100%}.app #import-form>.segment [aria-pressed=true]{display:none}.app #import-form>.segment button,.app #with-friend{min-height:48px;width:100%;margin:0;border:1px solid var(--hair);background:none;color:var(--ink);font-size:15px;box-shadow:none}.app #with-friend{order:2;grid-column:2;gap:8px}.app #with-friend svg{width:21px;height:21px;stroke-width:1.7}
+.app #import-form>.segment{order:2;grid-column:1;padding:0;background:none!important;width:100%}.app #import-form>.segment [aria-pressed=true]{display:none}.app #import-form>.segment button,.app :is(#with-friend,#with-mini){min-height:48px;width:100%;margin:0;border:1px solid var(--hair);background:none;color:var(--ink);font-size:15px;box-shadow:none}.app :is(#with-friend,#with-mini){order:2;grid-column:2;gap:8px}.app #import-form>#with-mini{grid-column:1/-1}.app :is(#with-friend,#with-mini) svg{width:21px;height:21px;stroke-width:1.7}
 .app #help{order:3;justify-self:center}.app #help summary{color:var(--soft);font-weight:400;font-size:14.5px;list-style:none}.app #help summary::-webkit-details-marker{display:none}.app #import-msg:not(:empty){padding:6px 12px}
 .app #by-player{background:var(--card);border:1px solid var(--hair);border-radius:26px;padding:16px;margin:0;order:-1}.app #by-player .seek :is(input,.main){min-height:46px}
 .app #import-form #start{min-height:52px}.app #side-box label{border-radius:16px;min-height:52px}
 /* boards */
 .app .tabs{background:var(--bg)!important;padding:0 10px 8px;gap:4px}.app .tabs button,.app.focus .tabs button{min-height:34px;color:var(--soft);font-weight:500}.app .tabs [aria-selected=true]{background:var(--field);color:var(--ink);box-shadow:none}
 .app{--b:calc(min(100vw - 16px,max(250px,100dvh - 400px)) - var(--cut,0px))}.app :is(#drill,#pr-play) .stage{width:calc(min(100vw - 16px,max(260px,100dvh - 340px)) - var(--cut,0px))}.app .board,.app .board cg-container,.app cg-board{border-radius:10px}.app .player{padding-inline:12px!important;font-weight:500}.app #bar{border-radius:4px}.app .table{grid-template-columns:5px minmax(0,1fr);gap:3px}
-.app.focus .side.card{background:var(--bg);border:0;padding-inline:14px}.app.focus .side h2{font-size:18px;font-weight:500}.app.focus .side .lesson{border-radius:18px;padding:10px 13px!important}.app.focus .side .lesson h3{font-size:16.5px!important}
+.app.focus .side.card{background:var(--bg);border:0;padding-inline:14px}.app.focus .side h2{font-size:15.5px}.app.focus .side .lesson{border-radius:18px;padding:10px 13px!important}.app.focus .side .lesson h3{font-size:16.5px!important}
 .app.focus :is(#panel,#drill-panel,#pr-panel)>.acts,.app [data-tab=moves] #review .nav,.app dialog>.acts{background:linear-gradient(transparent,var(--bg) 14px)!important;border-top:0!important}.app dialog>.acts{background:linear-gradient(transparent,var(--card) 14px)!important}
 .app [data-tab=moves] #review .nav button{border-radius:99px;font-size:16px}
 .app [data-tab=overview] .side.card{padding:4px 14px 20px}.app #n-best{border-color:var(--hair)!important;background:none}
 .app.focus :is(#drill-panel,#pr-panel)>.segment button{border-radius:99px!important}
 /* tiles */
 .app .parts.tiles{gap:4px}.app .parts.tiles button{background:none;border-radius:16px;color:var(--soft);font-weight:500}.app .parts.tiles [aria-pressed=true]{background:var(--field);color:var(--ink);box-shadow:none}.app .parts .face{width:40px;height:40px}
-.app .cards.open>.card{background:none;border:0;padding:6px 2px 10px}.app .cards.open .tiles button,.app .cards.open .bots button,.app .cards.open .times button{background:var(--card)}.app .cards.open .tiles [aria-pressed=true],.app .cards.open .times [aria-pressed=true]{background:var(--field)}.app #op-list .card>h3 .chip{display:none}.app #op-list .card>h3{font-size:22px;margin-bottom:2px}.app #op-list .card>p{color:var(--soft);font-size:15px;margin-bottom:12px}.app #op-list .card{padding:8px 2px 14px}
+.app .cards.open>.card{background:none;border:0;padding:6px 2px 10px}.app .cards.open .tiles button,.app .cards.open .bots button,.app .cards.open .times button{background:var(--card)}.app .cards.open .tiles [aria-pressed=true],.app .cards.open .times [aria-pressed=true]{background:var(--field)}.app #op-list .card>h3 .chip{display:none}.app #op-list .card>h3{font-size:22px;margin-bottom:2px}.app #op-list .card>p{color:var(--soft);font-size:13px;margin-bottom:12px}.app #op-list .card{padding:8px 2px 14px}
 .app .pills{margin-inline:-18px;padding-inline:18px}
 /* settings */
-.app dialog.card{border-radius:28px 28px 0 0;padding:26px 20px 0}.app dialog.card::before{content:"";position:absolute;top:9px;left:50%;width:38px;height:4px;margin-left:-19px;border-radius:9px;background:var(--hair)}.app dialog h2{font-size:27px;font-weight:400}.app dialog h3{font:500 14px/1.3 -apple-system,Inter,sans-serif;text-transform:none;letter-spacing:0;margin:26px 0 6px}
+.app dialog.card{border-radius:28px 28px 0 0;padding:26px 20px 0}.app dialog.card::before{content:"";position:absolute;top:9px;left:50%;width:38px;height:4px;margin-left:-19px;border-radius:9px;background:var(--hair)}.app dialog h2{font-size:20px}.app dialog h3{font:500 14px/1.3 -apple-system,Inter,sans-serif;text-transform:none;letter-spacing:0;margin:26px 0 6px}
 }
 @media(max-width:719px){.app.focus .side .lesson{padding:9px 13px 7px!important}.app.focus .side .lesson h3{font-size:16px!important;margin-bottom:2px!important}.app.focus .side .lesson .link{min-height:34px;padding-block:4px}}
 ::placeholder{color:var(--soft);opacity:.85}
 @media(max-width:719px){.app.focus .side.snug .lesson{padding:6px 11px 4px!important;margin-bottom:4px!important}.app.focus .side.snug .lesson p{margin-bottom:3px}.app.focus .side.snug .lesson h3{font-size:15px!important;margin:0!important}.app.focus .side.snug .lesson .chip{width:22px;height:22px}}
+
+/* Small, neat text inside every box. Fields keep 16px on iPhones, which zoom in on anything smaller. */
+body{font-size:14.5px;line-height:1.45}small{font-size:12px}button,.button,.file{font-size:13.5px}h4{font-size:14.5px}.lead{font-size:16.5px}.lab{font-size:13.5px}
+@media(max-width:719px){
+.app.ready #with-mini,.app #by-player:not([hidden])~#with-mini{display:none}
+.app{--act-h:44px}.app :is(select,textarea,input:not([type=radio],[type=checkbox],[type=range],[type=file])){font-size:14.5px}@supports(-webkit-touch-callout:none){.app :is(select,textarea,input:not([type=radio],[type=checkbox],[type=range],[type=file])){font-size:16px}}
+.app nav button{font-size:10.5px}.app .segment button,.app .tabs button{font-size:13px}.app .segment button{min-height:38px}.app .pills button{font-size:12.5px;min-height:34px}.app .tag{font-size:11.5px}.app .res{font-size:11.5px}
+.app #import-form>.segment button,.app :is(#with-friend,#with-mini){font-size:13.5px;min-height:44px}.app :is(#example,#paste){font-size:13.5px}.app #help summary{font-size:13px}.app #import-form #start{font-size:15px;min-height:48px}.app #side-box label{font-size:14px;min-height:46px}.app .side-name,.app legend,.app form label{font-size:13.5px}
+.app .tiles button{font-size:11.5px;gap:5px}.app :is(.openings,.bots) b{font-size:12px}.app :is(.openings,.bots) small{font-size:10.5px}.app .times button{min-height:46px}.app .times button b{font-size:13px}.app .times small{font-size:10.5px}
+.app .parts.tiles{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.app .parts.tiles button{display:flex;align-items:center;justify-content:flex-start;gap:8px;padding:6px 8px;font-size:12px;text-align:start;border-radius:14px;min-height:44px}.app .parts .face{width:28px;height:28px}
+.app .lines b{font-size:13.5px}.app .lines small{font-size:11.5px}.app .games b{font-size:14px}
+.app.focus .side h2{font-size:15px}.app.focus .side :is(p,.ask,.verdict){font-size:13px;line-height:1.4}.app.focus .side small{font-size:11.5px}.app.focus .side .lesson h3{font-size:14.5px!important}.app.focus .side .lesson h3 small{font-size:11px}.app.focus .side .lesson p{font-size:13px!important;line-height:1.4}.app.focus .side .lesson .fix{font-size:12.5px!important}.app.focus .side .lesson .line button{font-size:13px}.app.focus .side .lesson .acts button{font-size:13px;min-height:38px}
+.app.focus .side.snug .lesson :is(p,.fix){font-size:12.5px!important;line-height:1.34}
+.app.focus :is(#panel,#drill-panel,#pr-panel)>.acts button{font-size:13.5px;min-height:42px}.app.focus #bar-title{font-size:14px!important}.app .player{font-size:13px}.app .clockface b{font-size:25px;min-height:29px}.app .clockface small{font-size:12px}.app .code{font-size:25px!important}.app .stops button{font-size:13px}
+.app .hero :is(.who,.stats) span,.app .hero small{font-size:12px}.app .hero b,.app .hero h2{font-size:15px}.app dialog h3{font-size:12.5px}.app dialog>.acts button{min-height:46px;font-size:14px}.app footer{font-size:11.5px}
+}
+.openings{align-items:stretch!important}
+@media(max-width:719px){.app .parts.tiles button{gap:6px;padding:6px;font-size:11.5px;letter-spacing:-.01em}.app .parts .face{width:26px;height:26px}.app .cards p{font-size:13.5px}.app #op-list h2,.app .card>h3{font-size:16px}.app .link{font-size:13px}}

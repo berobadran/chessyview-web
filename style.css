@@ -218,3 +218,5 @@ dialog h2{margin-top:0}dialog small{display:block;margin:14px 0}.switch{display:
 html:not(.turned) .closing piece{animation:thin .23s ease-in both}html:not(.turned) .opening piece{animation:thin .3s ease-out reverse both}@keyframes thin{from{background-size:100% 100%}to{background-size:0 100%}}.closing piece,.opening piece{background-position:center;background-repeat:no-repeat}
 @media(prefers-reduced-motion:reduce){.count b{animation:none}}
 .took.masked piece{margin-inline-end:0}
+.look{position:absolute;inset:0 0 auto;height:5px;z-index:20;pointer-events:none;background:var(--butter);transform-origin:left;animation:look 5s linear both}@keyframes look{to{transform:scaleX(0)}}
+.peek{display:flex;align-items:center;justify-content:center;gap:8px}.peek svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}#fr-look{width:100%;margin:0 0 10px}.peeks{margin:0 0 10px}.peeks button{padding-inline:6px}

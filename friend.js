@@ -1,7 +1,7 @@
 // Play a friend: a private game between two phones, found with an invite code. wire.js carries it, match.js keeps both copies the same.
 import { Chess } from './vendor/chess.js';
 import { sharedBoard, timePicker, clockface, canMate, label } from './shared.js';
-import { countdown, NAME } from './cipher.js';
+import { countdown, lookLine, lookButton, LOOK, NAME } from './cipher.js';
 import { win } from './sound.js';
 import { connect, newCode, tidy, pretty } from './wire.js';
 import { start, replay, merge, result, seatToMove, spot, behind, undone, left, FREE } from './match.js';
@@ -54,16 +54,20 @@ export function friends({ $, h, btn, card, prefs, open, board, show, review, lis
     if (live && live.m.code !== m.code) live.close();
     if (live) { live.show(); return; }
     let wire = null, up = false, seen = 0, beat = 0, drop = 0, asked = 0, named = !!you(), shut = false, sure = false, taken = false, note = '', copied = '', seats = {}, wait = 0, wonAt = null, counting = false, slip = false;
-    const masked = () => m.game?.mode === 'mask', D = { get foe() { return pal(m); }, fen: () => (m.game ? replay(m.game.moves) : new Chess()).fen(), get wrong() { return masked() ? swap => { slip ||= !swap; draw(); } : undefined; }, move: x => { if (taken || counting || !m.game || result(m.game) || seatToMove(m.game) !== m.seat) return draw(); const g = m.game, used = running() ? Math.max(0, Date.now() - since()) : 0; if (running() && left(g, m.seat) - used <= 0) return flag(m.seat);
+    const masked = () => m.game?.mode === 'mask', D = { get foe() { return pal(m); }, fen: () => (m.game ? replay(m.game.moves) : new Chess()).fen(), get wrong() { return masked() ? swap => { slip ||= !swap; draw(); } : undefined; }, move: x => { if (taken || counting || eye() || !m.game || result(m.game) || seatToMove(m.game) !== m.seat) return draw(); const g = m.game, used = running() ? Math.max(0, Date.now() - since() - still()) : 0; if (running() && left(g, m.seat) - used <= 0) return flag(m.seat);
       if (offer()) m.no = m.their.id; note = ''; sure = slip = false; change({ moves: [...g.moves, x.san], spent: g.time ? [...g.spent, used] : [] }); }, leave: () => table.awake(false) };
     // The clock. Each phone times its own side; since says when the player to move got the move, on this phone's clock.
     let tick = 0, upAt = 0, lag = null, lit = false;
     const key = g => [g.n, g.r, g.moves.length].join('.'), timed = () => !!(m.game?.time && m.friend && !m.plain), running = () => timed() && m.game.moves.length >= FREE && !result(m.game);
     const since = () => m.game.by === m.seat ? m.game.at : m.mark?.key === key(m.game) ? m.mark.t : Math.min(Date.now(), m.game.at + (m.skew || 0));
-    const rest = seat => left(m.game, seat) - (running() && seatToMove(m.game) === seat ? Math.max(0, Date.now() - since()) : 0);
+    // A look: who is looking and how long it still lasts, on this phone's clock. While it lasts nobody moves and the clocks stand still.
+    const eye = () => { if (!masked() || over()) return null; for (const s of 'hg') { const e = m.eyes?.[s], ms = e && e.n === m.game.n && m.game.looks?.[s] ? e.t + LOOK - Date.now() : 0; if (ms > 0 && ms <= LOOK) return { s, ms }; } return null; };
+    const still = () => { let t = 0; for (const s of 'hg') { const l = m.game.looks?.[s], e = m.eyes?.[s]; if (l && l[0] === m.game.r && l[1] === m.game.moves.length) t += e?.n === m.game.n ? Math.max(0, Math.min(LOOK, Date.now() - e.t)) : LOOK; } return t; };
+    const look = () => { const g = m.game; if (taken || counting || !g || !m.friend || result(g) || eye() || g.looks?.[m.seat]) return; const t = Date.now(); m.eyes = { ...m.eyes, [m.seat]: { n: g.n, t } }; slip = sure = false; change({ looks: { ...g.looks, [m.seat]: [g.r, g.moves.length, t] } }); };
+    const rest = seat => left(m.game, seat) - (running() && seatToMove(m.game) === seat ? Math.max(0, Date.now() - since() - still()) : 0);
     const flag = seat => { const win = other(seat), c = m.game.white === win ? 'w' : 'b'; sure = false; change({ end: { res: canMate(replay(m.game.moves), c) ? c === 'w' ? '1-0' : '0-1' : '1/2-1/2', why: 'time' } }); };
     // A friend who is out of time says so themselves; if they're gone, this phone does, but only when it's surely up to date.
-    const watch = () => { if (!running() || taken) return; const t = seatToMove(m.game), r = rest(t); if (r <= 0 && t === m.seat) return flag(t); if (r < -4000 && up && Date.now() - upAt > 7000) return flag(t); if (now() === D) for (const s of 'hg') $('fr-clock-' + s)?.replaceWith(face(s)); };
+    let sec = 0; const watch = () => { const e = eye(), n = e ? Math.ceil(e.ms / 1000) : 0; if (n !== sec) { sec = n; draw(); } if (!running() || taken) return; const t = seatToMove(m.game), r = rest(t); if (r <= 0 && t === m.seat) return flag(t); if (r < -4000 && up && Date.now() - upAt > 7000) return flag(t); if (now() === D) for (const s of 'hg') $('fr-clock-' + s)?.replaceWith(face(s)); };
     const face = s => clockface(h, 'fr-clock-' + s, s === m.seat ? you() || 'You' : pal(m), rest(s), !result(m.game) && seatToMove(m.game) === s);
     const over = () => m.game && m.friend ? result(m.game) : null, here = () => Date.now() - seen < 50000 && up;
     // What the friend asks for, while it still fits the position.
@@ -90,7 +94,8 @@ export function friends({ $, h, btn, card, prefs, open, board, show, review, lis
       const first = !m.friend; m.heard = n.t; m.friend = clean(n.name) || 'Your friend';
       m.plain = n.c !== 1; m.old = n.mg !== 1; const before = m.game; if (n.game) m.game = merge(m.game, n.game, seat);
       // A move that just arrived starts the clock now; one that waited while this phone was away has been running since it was played.
-      if (m.game?.time && m.game !== before && m.game.by !== m.seat) { const t = Date.now(), at = m.game.at + (m.skew || 0); m.mark = { key: key(m.game), t: Math.abs(t - at) < (m.skew == null ? 15000 : 3000) ? t : Math.min(t, at) }; }
+      if (m.game?.time && m.game !== before && m.game.by !== m.seat && m.mark?.key !== key(m.game)) { const t = Date.now(), at = m.game.at + (m.skew || 0); m.mark = { key: key(m.game), t: Math.abs(t - at) < (m.skew == null ? 15000 : 3000) ? t : Math.min(t, at) }; }
+      const s = other(m.seat), l = m.game?.looks?.[s]; if (l && m.eyes?.[s]?.n !== m.game.n) { const t = Date.now(), at = l[2] + (m.skew || 0); m.eyes = { ...m.eyes, [s]: { n: m.game.n, t: Math.abs(t - at) < (m.skew == null ? 15000 : 3000) ? t : Math.min(t, at) } }; }
       m.their = n.ask && ['draw', 'back', 'again'].includes(n.ask.k) ? n.ask : null;
       if (m.ask && n.no === m.ask.id) { note = { draw: 'would rather play on.', back: 'doesn’t want to take it back.', again: 'doesn’t want another game right now.' }[m.ask.k]; m.ask = null; } else if (m.game !== before) note = '';
       if (m.game && before && m.game !== before) { if (m.game.n > before.n) note = 'A new game, with the colours swapped.'; else if (m.game.r > before.r) note = 'The move was taken back.'; sure = false; }
@@ -105,7 +110,7 @@ export function friends({ $, h, btn, card, prefs, open, board, show, review, lis
     const enterAs = () => { prefs.set({ ...prefs.get(), friendName: clean($('fr-me').value) }); named = true; found(); };
     const ask = k => { m.ask = { k, id: Date.now(), n: m.game.n, r: m.game.r, l: m.game.moves.length }; note = ''; publish(); draw(); };
     const accept = a => { m.no = a.id; if (a.k === 'draw') change({ end: { res: '1/2-1/2', why: 'agreed' } }); else if (a.k === 'back') { const l = undone(m.game, other(m.seat)); if (l) change({ moves: l, spent: m.game.spent.slice(0, l.length), r: m.game.r + 1 }); } else again(); };
-    const again = () => change({ n: m.game.n + 1, r: 0, white: other(m.game.white), moves: [], spent: [], end: null });
+    const again = () => change({ n: m.game.n + 1, r: 0, white: other(m.game.white), moves: [], spent: [], end: null, looks: {} });
 
     function draw() {
       if (now() !== D || shut) return;
@@ -113,8 +118,9 @@ export function friends({ $, h, btn, card, prefs, open, board, show, review, lis
       const you_ = you() || 'You', flip = g && m.friend ? colour(m) === 'b' : false, names = g && m.friend ? { w: flip ? pal(m) : you_, b: flip ? you_ : pal(m) } : { w: 'White', b: 'Black' };
       const c = g && m.friend ? replay(g.moves) : new Chess(), h2 = c.history({ verbose: true }), last = h2.at(-1), r = over(), mine = g && m.friend && !r && !taken && seatToMove(g) === m.seat;
       // Each phone shows the pieces once per game, before they hide.
-      const peek = masked() && m.friend && !r && !taken && !g.moves.length && m.saw !== g.n, hide = !!(g && m.friend && masked() && !r && !peek);
-      if (!hide) slip = false; board(c.fen(), { last: last?.lan, flip, mine: mine && !peek, masked: hide, names });
+      const peek = masked() && m.friend && !r && !taken && !g.moves.length && m.saw !== g.n, e = eye(), hide = !!(g && m.friend && masked() && !r && !peek && !(e && e.s === m.seat));
+      if (!hide) slip = false; board(c.fen(), { last: last?.lan, flip, mine: mine && !peek && !e, masked: hide, names });
+      if (masked()) lookLine(h, $('pr-board'), e?.s === m.seat ? e.ms : 0);
       if (peek && !counting) { counting = true; countdown(h, $('pr-board'), null, ok => { counting = false; if (ok) { m.saw = g.n; save(m); } if (now() === D) draw(); }); }
       const kind = masked() ? NAME : 'Playing a friend';
       if (taken) return show('Play a friend', pretty(m.code), h('h2', {}, 'This game is open on another device'), h('p', {}, 'Only one of your devices can hold your side of the board.'), h('div', { class: 'acts' }, btn('fr-here', 'Continue here', () => { taken = false; publish(); ping(true); draw(); }, 'main')));
@@ -127,7 +133,7 @@ export function friends({ $, h, btn, card, prefs, open, board, show, review, lis
       if (!m.friend || !g) return m.seat === 'g' ? show('Join a friend', pretty(m.code), h('h2', {}, 'Joining…'), state, h('div', { class: 'acts' }, btn('fr-cancel', 'Cancel', leave, 'quiet')))
         : show('Play a friend', pretty(m.code), h('h2', {}, 'Invite your friend'), h('p', { class: 'code', id: 'fr-shown' }, pretty(m.code)), h('p', {}, `${g.mode ? NAME + '. ' : ''}${g.time ? `${label(g.time)} for each player. ` : ''}Send the link, or have your friend type this code under Practice, ${g.mode ? 'Minigames' : 'Friend'}. The game starts here as soon as they join.`), state, copied && h('p', { role: 'status' }, copied), h('div', { class: 'acts' }, navigator.share && btn('fr-share', 'Send the link', share, 'main'), btn('fr-copy', 'Copy the link', copy, navigator.share ? '' : 'main'), btn('fr-cancel', 'Cancel', leave, 'quiet')));
       const a = offer(), w = waiting(), who = pal(m), sans = h2.map(m => m.san);
-      const strip = sans.length && !hide ? h('div', { class: 'line played' }, sans.map((s, i) => h('button', { disabled: true, 'aria-current': i === sans.length - 1 || null }, (i % 2 ? '' : i / 2 + 1 + '. ') + s))) : null;
+      const strip = sans.length && !(masked() && !r) ? h('div', { class: 'line played' }, sans.map((s, i) => h('button', { disabled: true, 'aria-current': i === sans.length - 1 || null }, (i % 2 ? '' : i / 2 + 1 + '. ') + s))) : null;
       const box = a && h('section', { class: 'offer', role: 'status' }, h('p', {}, a.k === 'draw' ? `${who} offers a draw.` : a.k === 'back' ? `${who} asks to take back the last move.` : `${who} wants to play again.`), h('div', { class: 'two-acts' }, btn('fr-yes', { draw: 'Accept the draw', back: 'Allow it', again: 'Play again' }[a.k], () => accept(a), 'main'), btn('fr-no', a.k === 'again' ? 'Not now' : 'Decline', () => { m.no = a.id; publish(); draw(); })));
       const said = w ? { draw: `You offered a draw. ${who} can accept or play on.`, back: `You asked ${who} to take the move back.`, again: `You asked ${who} for another game.` }[w.k] : note ? /^[A-Z]/.test(note) ? note : `${who} ${note}` : '';
       const away = state || h('p', { class: 'near ' + (here() ? 'on' : 'off') }, here() ? `${who} is here` : `${who} isn’t in the app right now. ${r ? '' : running() ? 'The clocks keep running.' : 'Your moves reach them when they open the game.'}`);
@@ -137,8 +143,8 @@ export function friends({ $, h, btn, card, prefs, open, board, show, review, lis
         const won = r.res === '1/2-1/2' ? .5 : (r.res === '1-0') === (colour(m) === 'w') ? 1 : 0, why = r.why === 'time' ? won === .5 ? 'Time ran out, but there isn’t enough left on the board to give mate.' : won ? `${who} ran out of time.` : 'You ran out of time.' : r.why === 'resign' ? won ? `${who} resigned.` : 'You resigned.' : { mate: `Checkmate on move ${Math.ceil(sans.length / 2)}.`, stale: 'Stalemate: no legal move and no check.', few: 'Neither side has enough left to give mate.', three: 'The same position came up three times.', fifty: 'Fifty moves without a capture or pawn move.', agreed: 'You agreed to a draw.' }[r.why];
         show(who, kind, h('h2', {}, won === 1 ? `You beat ${who}` : won ? 'A draw' : `${who} won`), h('p', {}, why, sans.length > 1 ? ' The review shows where the game turned.' : ''), clocks, box, said && h('p', { role: 'status' }, said), away, strip,
           h('div', { class: 'acts' }, sans.length > 1 && btn('pr-review', 'Review', () => review(m.pgn, colour(m)), 'main'), h('button', { id: 'fr-again', disabled: !!w || a?.k === 'again', onclick: () => ask('again') }, 'Play again'), !g.end && h('button', { id: 'fr-back', disabled: !!w || !undone(g, m.seat), onclick: () => ask('back') }, 'Take back'), btn('fr-drop', 'Remove', () => { forget(m.code); if (here()) wire.wipe(); setTimeout(close, 500); list(); }, 'quiet')));
-      } else show(who, kind, h('h2', { 'aria-live': 'polite' }, peek ? 'Remember the pieces' : mine ? c.inCheck() ? 'You’re in check' : 'Your move' : `${who} to move`), clocks, box, said && h('p', { role: 'status' }, said), slip && h('p', { role: 'status' }, 'That piece can’t go there.'), old, masked() && m.old && h('p', {}, `${who} has an older version of the app and sees normal pieces.`), !box && !said && timed() && !running() && h('p', {}, 'The clocks start once you’ve both made a move.'), !box && !said && !clocks && h('p', {}, last ? `${last.color === colour(m) ? 'You' : who} ${hide ? `moved ${last.from} to ${last.to}` : `played ${last.san}`}.` : `You have ${colour(m) === 'w' ? 'White' : 'Black'}.`), away, strip,
-        h('div', { class: 'acts' }, h('button', { id: 'fr-back', disabled: !!w || !undone(g, m.seat), onclick: () => ask('back') }, 'Take back'), h('button', { id: 'fr-draw', disabled: !!w || a?.k === 'draw' || sans.length < 2, onclick: () => ask('draw') }, 'Offer draw'), sure ? btn('fr-quit', 'Yes, resign', () => change({ end: { res: colour(m) === 'w' ? '0-1' : '1-0', why: 'resign' } }), 'main') : btn('fr-quit', 'Resign', () => { sure = true; draw(); }, 'quiet')));
+      } else show(who, kind, h('h2', { 'aria-live': 'polite' }, peek ? 'Remember the pieces' : e ? `${e.s === m.seat ? 'Your look' : `${who} is looking`}: ${Math.ceil(e.ms / 1000)}` : mine ? c.inCheck() ? 'You’re in check' : 'Your move' : `${who} to move`), clocks, box, said && h('p', { role: 'status' }, said), slip && h('p', { role: 'status' }, 'That piece can’t go there.'), old, masked() && m.old && h('p', {}, `${who} has an older version of the app and sees normal pieces.`), !box && !said && timed() && !running() && h('p', {}, 'The clocks start once you’ve both made a move.'), masked() && lookButton(h, 'fr-look', g.looks?.[m.seat] ? 'You’ve used your look' : 'Show me the pieces, once', !!g.looks?.[m.seat] || peek || !!e, look), e && e.s !== m.seat && h('p', {}, 'The game is paused. Only they can see the real pieces.'), !box && !said && !clocks && !e && h('p', {}, last ? `${last.color === colour(m) ? 'You' : who} ${masked() ? `moved ${last.from} to ${last.to}` : `played ${last.san}`}.` : `You have ${colour(m) === 'w' ? 'White' : 'Black'}.`), away, strip,
+        h('div', { class: 'acts' }, h('button', { id: 'fr-back', disabled: !!e || !!w || !undone(g, m.seat), onclick: () => ask('back') }, 'Take back'), h('button', { id: 'fr-draw', disabled: !!w || a?.k === 'draw' || sans.length < 2, onclick: () => ask('draw') }, 'Offer draw'), sure ? btn('fr-quit', 'Yes, resign', () => change({ end: { res: colour(m) === 'w' ? '0-1' : '1-0', why: 'resign' } }), 'main') : btn('fr-quit', 'Resign', () => { sure = true; draw(); }, 'quiet')));
       if (strip) strip.scrollLeft = strip.scrollWidth;
     }
     const url = HOME + '#join=' + m.code, text = `Play ${m.game?.mode ? NAME : 'chess'} with me on Chessyview. If the link doesn’t open the game, the code is ${pretty(m.code)}.`;

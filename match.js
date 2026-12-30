@@ -3,7 +3,7 @@ import { Chess } from './vendor/chess.js';
 // n: which game, r: how often moves were taken back, white: the seat that has White, end: { res, why } once it's over by agreement, resignation or time.
 // With a clock: time is [minutes, seconds added per move], spent the milliseconds each move took, and at and by say when (on that seat's own clock) the position last changed.
 // mode: 'mask' for Memory chess, or null. It belongs to the invite, so it stays the same for every game played with one code.
-export const start = (white, time = null, mode = null) => ({ n: 1, r: 0, white, moves: [], end: null, time, mode, spent: [], at: 0, by: 'h' });
+export const start = (white, time = null, mode = null) => ({ n: 1, r: 0, white, moves: [], end: null, time, mode, looks: {}, spent: [], at: 0, by: 'h' });
 export const replay = moves => { const c = new Chess(); for (const m of moves) c.move(m); return c; };
 export const seatToMove = g => (g.moves.length % 2 ? g.white === 'h' ? 'g' : 'h' : g.white);
 export function result(g) {
@@ -16,12 +16,20 @@ const shape = g => g && Number.isInteger(g.n) && g.n > 0 && g.n < 1e4 && Number.
   && (!g.end || ['1-0', '0-1', '1/2-1/2'].includes(g.end.res) && ['resign', 'agreed', 'time'].includes(g.end.why));
 // Takes over what the other side knows better. from: the seat that sent it. Anything it couldn't have done by itself is ignored.
 const num = (x, max) => Number.isFinite(x) && x >= 0 && x <= max ? x : 0;
+// Memory chess gives each seat one look at the real pieces per game: [take-backs, moves, when], in that seat's own time. Once used it stays used.
+const eyes = l => Object.fromEntries(['h', 'g'].filter(s => Array.isArray(l?.[s])).map(s => [s, [num(l[s][0], 1e4), num(l[s][1], 1200), num(l[s][2], 1e14)]]));
+const both = (a, b, from) => { const x = eyes(a), y = eyes(b), o = {}; for (const s of 'hg') { const v = s === from ? y[s] || x[s] : x[s] || y[s]; if (v) o[s] = v; } return o; };
+const alike = (a, b) => ['h', 'g'].every(s => String(a?.[s] || '') === String(b?.[s] || ''));
 const clock = g => { const t = Array.isArray(g.time) && num(g.time[0], 600) >= 1 ? [num(g.time[0], 600), num(g.time[1], 600)] : null; return { time: t, spent: t ? g.moves.map((_, i) => num(g.spent?.[i], 864e5 * 30)) : [], at: num(g.at, 1e14), by: g.by === 'g' ? 'g' : 'h' }; };
 // What is left on a side's clock, not counting the move being thought about. Each side's first move is free.
 export const FREE = 2;
 export const left = (g, seat) => g.moves.reduce((t, _, i) => i < FREE || (i % 2 === 0) !== (g.white === seat) ? t : t - g.spent[i] + g.time[1] * 1000, g.time[0] * 60000);
 export function merge(mine, theirs, from) {
-  if (!shape(theirs)) return mine; const g = { ...clock(theirs), mode: (mine ? mine.mode : theirs.mode) === 'mask' ? 'mask' : null, n: theirs.n, r: theirs.r, white: theirs.white, moves: theirs.moves, end: theirs.end ? { res: theirs.end.res, why: theirs.end.why } : null };
+  const g = merged(mine, theirs, from); if (!g || !mine || !shape(theirs) || g.n !== theirs.n || mine.n !== theirs.n) return g;
+  const looks = both(mine.looks, theirs.looks, from); return alike(looks, g.looks) ? g : { ...g, looks };
+}
+function merged(mine, theirs, from) {
+  if (!shape(theirs)) return mine; const g = { ...clock(theirs), mode: (mine ? mine.mode : theirs.mode) === 'mask' ? 'mask' : null, looks: eyes(theirs.looks), n: theirs.n, r: theirs.r, white: theirs.white, moves: theirs.moves, end: theirs.end ? { res: theirs.end.res, why: theirs.end.why } : null };
   if (!mine) return legal(g.moves) ? g : null;
   if (g.n !== mine.n) return g.n > mine.n && legal(g.moves) ? g : mine;
   if (g.r !== mine.r) return g.r > mine.r && legal(g.moves) ? g : mine;

@@ -107,7 +107,7 @@ export function practiceSection({ $, h, btn, card, prefs, store, names, brushes,
 
   /* The board, shared by everything here */
   function open(d) {
-    quiet(); if (D !== d) D?.leave?.(); build++; D = d; $('pr-play').dataset.n = build; $('pr-list').hidden = true; $('pr-play').hidden = false; $('pr-promo').hidden = true; $('pr-board').querySelector('.count')?.remove(); mask($('pr-board'), false, true);
+    quiet(); if (D !== d) D?.leave?.(); build++; D = d; $('pr-play').dataset.n = build; $('pr-list').hidden = true; $('pr-play').hidden = false; $('pr-promo').hidden = true; for (const e of $('pr-board').querySelectorAll('.count,.look')) e.remove(); mask($('pr-board'), false, true);
     const fresh = !ground;
     ground ||= listen(Chessground($('pr-board'), { drawable: { brushes }, premovable: { enabled: false }, movable: { free: false, showDests: true, events: { after: moved } }, animation: { duration: matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 200 } }));
     if (fresh) ground.redrawAll(); scrollTo(0, 0);

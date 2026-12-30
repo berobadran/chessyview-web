@@ -26,6 +26,22 @@ export function mobile({ $, h, prefs, store, isExample }) {
   $('sound-on').parentNode.after(h('h3', {}, 'About'), document.querySelector('footer'));
   $('player-box').querySelector('small').textContent = 'picks your side for you';
 
+  // The sheet follows a finger pulling it down: from the little bar at any time, from the rest of it once it's scrolled to the top.
+  const grip = h('div', { id: 'set-grip', 'aria-hidden': 'true' }); dialog.prepend(grip); let pull = null;
+  const slide = (y, ease) => { dialog.style.transition = ease && !matchMedia('(prefers-reduced-motion:reduce)').matches ? 'transform .22s cubic-bezier(.2,.7,.3,1)' : 'none'; dialog.style.transform = y ? `translateY(${y}px)` : ''; dialog.style.setProperty('--dim', String(Math.max(0, 1 - y / dialog.offsetHeight))); };
+  dialog.addEventListener('touchstart', e => { const t = e.touches[0]; pull = e.touches.length === 1 && t.clientY >= dialog.getBoundingClientRect().top ? { x: t.clientX, y: t.clientY, bar: e.target === grip, on: false, y0: t.clientY, t0: e.timeStamp, d: 0, v: 0 } : null; }, { passive: true });
+  dialog.addEventListener('touchmove', e => {
+    if (!pull) return; const t = e.touches[0], d = t.clientY - pull.y;
+    if (!pull.on) { if (Math.hypot(d, t.clientX - pull.x) < 6) return; if (d <= 0 || Math.abs(t.clientX - pull.x) > d || !pull.bar && dialog.scrollTop > 0) { pull = pull.bar && d <= 0 ? pull : null; return; } pull.on = true; dialog.style.animation = 'none'; }
+    if (e.cancelable) e.preventDefault(); const dt = e.timeStamp - pull.t0; if (dt > 0) pull.v = (t.clientY - pull.y0) / dt; pull.y0 = t.clientY; pull.t0 = e.timeStamp; slide(pull.d = Math.max(0, d));
+  }, { passive: false });
+  const drop = e => {
+    const p = pull; pull = null; if (!p?.on) return; const away = e.type === 'touchend' && (p.d > Math.min(140, dialog.offsetHeight * .3) || p.v > .5 && p.d > 24);
+    slide(away ? dialog.offsetHeight : 0, true); if (away) setTimeout(() => dialog.open && dialog.close(), 200);
+  };
+  dialog.addEventListener('touchend', drop); dialog.addEventListener('touchcancel', drop);
+  dialog.addEventListener('close', () => dialog.removeAttribute('style'));
+
   /* Home: a greeting, one box, then only what this game needs */
   const greet = () => { $('greet').innerHTML = $('knight').outerHTML.replace(' id="knight"', ''); $('greet').append(h('span', {}, quip(store.games.filter(g => !isExample(g)), prefs))); }; greet();
   // A new line each time the home screen comes back.

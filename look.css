@@ -39,7 +39,7 @@ form label,legend{font-weight:500}fieldset label{border:1px solid var(--hair);bo
 .code{letter-spacing:.08em}
 cg-board{border-radius:10px}.board,.board cg-container{border-radius:10px}#bar{border-radius:6px}
 dialog.card{border-radius:26px;border-color:var(--hair)}dialog.card::backdrop{background:#02101599;backdrop-filter:blur(3px)}
-@media(prefers-reduced-motion:no-preference){dialog[open]{animation:rise .26s cubic-bezier(.2,.8,.2,1)}@keyframes rise{from{transform:translateY(24px);opacity:0}}main>section{animation:in .22s ease-out}@keyframes in{from{opacity:0}}}
+@media(prefers-reduced-motion:no-preference){dialog[open]{animation:rise .26s cubic-bezier(.2,.8,.2,1)}@keyframes rise{from{transform:translateY(60%)}}main>section{animation:in .22s ease-out}@keyframes in{from{opacity:0}}}
 #greet{display:none}
 
 @media(max-width:719px){

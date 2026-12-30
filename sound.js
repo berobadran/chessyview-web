@@ -50,9 +50,11 @@ export function win(board) {
 
 export function setup({ $, prefs: p }) {
   prefs = p; const on = $('sound-on'), b = $('sound');
-  const paint = () => { on.checked = loud(); if (!app) { b.setAttribute('aria-pressed', String(loud())); b.lastElementChild.textContent = loud() ? 'Sound on' : 'Sound off'; } };
+  // In the phone layout, the web app's included, this button is the gear that opens Settings. On a wide page it is the sound switch itself.
+  const gear = () => document.documentElement.classList.contains('app');
+  const paint = () => { on.checked = loud(); if (!gear()) { b.setAttribute('aria-pressed', String(loud())); b.lastElementChild.textContent = loud() ? 'Sound on' : 'Sound off'; } };
   const set = v => { prefs.set({ ...prefs.get(), sounds: v }); paint(); sound('move'); };
-  on.onchange = () => set(on.checked); b.onclick = () => app ? $('settings').showModal() : set(!loud()); paint();
+  on.onchange = () => set(on.checked); b.onclick = () => { if (!gear()) set(!loud()); else if (!$('settings').open) $('settings').showModal(); }; paint();
   $('set-done').onclick = () => $('settings').close(); $('settings').onclick = e => { if (e.target === $('settings')) $('settings').close(); };
   addEventListener('pointerdown', unlock, { passive: true });
 }

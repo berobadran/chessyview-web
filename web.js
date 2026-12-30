@@ -1,5 +1,5 @@
 // What makes the page an app: it keeps working without internet, and says how to put it on an iPhone's Home Screen.
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(e => console.warn('Offline use is unavailable', e));
+if ('serviceWorker' in navigator && !self.ChessyApp) navigator.serviceWorker.register('sw.js').catch(e => console.warn('Offline use is unavailable', e));
 const phone = /iPhone|iPod|iPad/.test(navigator.userAgent) || navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1, installed = navigator.standalone || matchMedia('(display-mode:standalone)').matches;
 let hidden = false; try { hidden = localStorage.getItem('chessyview-install') === 'no'; } catch {}
 if (phone && !installed && !hidden) {

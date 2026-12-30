@@ -6,7 +6,7 @@ import { win } from './sound.js';
 import { connect, newCode, tidy, pretty } from './wire.js';
 import { start, replay, merge, result, seatToMove, spot, behind, undone, left, FREE } from './match.js';
 
-const HOME = self.CHESSY_WEB ? location.origin + location.pathname : 'https://chessyview-web.vercel.app/';
+const HOME = self.CHESSY_WEB && !self.ChessyApp ? location.origin + location.pathname : 'https://chessyview-web.vercel.app/';
 const clean = s => typeof s === 'string' ? s.replace(/[\p{C}"\\\[\]]/gu, '').trim().slice(0, 24) : '';
 const other = s => (s === 'h' ? 'g' : 'h'), PING = 20000;
 

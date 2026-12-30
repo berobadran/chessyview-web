@@ -96,4 +96,4 @@ body{font-size:14.5px;line-height:1.45}small{font-size:12px}button,.button,.file
 .app .hero :is(.who,.stats) span,.app .hero small{font-size:12px}.app .hero b,.app .hero h2{font-size:15px}.app dialog h3{font-size:12.5px}.app dialog>.acts button{min-height:46px;font-size:14px}.app footer{font-size:11.5px}
 }
 .openings{align-items:stretch!important}
-@media(max-width:719px){.app .parts.tiles button{gap:6px;padding:6px;font-size:11.5px;letter-spacing:-.01em}.app .parts .face{width:26px;height:26px}.app .cards p{font-size:13.5px}.app #op-list h2,.app .card>h3{font-size:16px}.app .link{font-size:13px}}
+@media(max-width:719px){.app .parts.tiles button{gap:6px;padding:6px;font-size:11.5px;letter-spacing:-.01em}.app .parts .face{width:23.5px;height:23.5px}.app .cards p{font-size:13.5px}.app #op-list h2,.app .card>h3{font-size:16px}.app .link{font-size:13px}}

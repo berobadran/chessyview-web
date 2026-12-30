@@ -1,0 +1,164 @@
+// The arena: the fight on the screen, with an arcade stick and five buttons under it.
+import { step, begin, finished, rival, CAST, A, G, f as S, SIZE, STAGE, VIEW, HZ, INTRO, FULL, L, R, U, D, HP, LP, BL, HK, LK, QUIT } from './brawl.js';
+import { sprite, posing, warm, gem, portrait, uri, TITLE, AX, AY, SW, SH } from './fighters.js';
+import { drawStage, stage, TALL, FLOOR } from './stages.js';
+import { fightSound } from './sound.js';
+
+const P = 256, BTN = [['hp', HP, 'High', 'punch'], ['hk', HK, 'High', 'kick'], ['bl', BL, 'Block', ''], ['lp', LP, 'Low', 'punch'], ['lk', LK, 'Low', 'kick']], SHORT = { [HP]: 'HP', [LP]: 'LP', [HK]: 'HK', [LK]: 'LK' };
+export const PIECE = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' };
+const ARROW = { D: 90, U: -90, F: 0, B: 180 }, icon = a => `<svg viewBox="0 0 24 24" aria-hidden="true"><path transform="rotate(${a} 12 12)" d="M4 9.500h8V5l8 7-8 7v-4.500H4z"/></svg>`;
+const KEYBOARD = { ArrowLeft: L, ArrowRight: R, ArrowUp: U, ArrowDown: D, KeyA: L, KeyD: R, KeyW: U, KeyS: D, KeyU: HP, KeyO: HK, KeyK: BL, KeyJ: LP, KeyL: LK };
+const WORDS = { D: 'down', F: 'toward them', B: 'away from them', U: 'up' }, BUTTON = { [HP]: 'high punch', [LP]: 'low punch', [HK]: 'high kick', [LK]: 'low kick' };
+
+// The special moves of a fighter, as arrows. dir says which way they are facing.
+export function moveList(h, who, dir = 1) {
+  return h('ul', { class: 'combos' }, CAST[who].specials.map(m => { const k = h('span', { class: 'keys', role: 'img', 'aria-label': [...m.q].map(c => WORDS[c]).join(', ') + ', ' + BUTTON[m.b] }); k.innerHTML = [...m.q].map(c => icon(c === 'F' || c === 'B' ? (dir > 0 ? ARROW[c] : 180 - ARROW[c]) : ARROW[c])).join('') + `<b>${SHORT[m.b]}</b>`; return h('li', {}, h('span', {}, m.n), k); }));
+}
+const face = (h, who) => { const e = h('span', { class: 'face', 'aria-hidden': 'true' }); e.innerHTML = portrait(CAST[who].id); return e; };
+
+/* What flies and flashes */
+const hash = n => { n = Math.imul(n ^ n >>> 15, 2246822519); return ((n ^ n >>> 13) >>> 0) / 4294967296; };
+function shot(x, id, i, a, b, dir, t, alt) {
+  const c = gem(id, alt), px = (dx, dy, w, h, k) => { x.fillStyle = typeof k === 'string' ? k : `rgb(${c[k]})`; x.fillRect(Math.round(a + dx * dir - (dir < 0 ? w : 0)), Math.round(b + dy), w, h); }, ball = (r, k, dx = 0, dy = 0) => { for (let y = -r; y <= r; y++) { const w = Math.floor(Math.sqrt(r * r - y * y)); px(dx - w, dy + y, w * 2 + 1, 1, k); } }, n = CAST[id === 'x' ? 0 : CAST.findIndex(q => q.id === id)].specials[i].n;
+  if (n === 'Crystal shard') { for (let y = -4; y <= 4; y++) { const w = 9 - Math.abs(y) * 2; px(-w, y, w * 2 + 6, 1, y < -1 ? 4 : y < 2 ? 3 : 1); } px(-20 - t % 3, 0, 9, 1, 2); }
+  else if (n === 'Ice breath') { for (let k = 0; k < 9; k++) { const q = (t * 2 + k * 5) % 26; px(8 - q, Math.round(Math.sin(k * 2.4 + t / 3) * (3 + q / 5)), 3, 3, k % 3 ? 3 : '#fff'); } ball(6, 2); ball(4, 4); ball(2, '#ffffff', 1, -1); }
+  else if (n === 'Lightning') { let y = 0; for (let k = 0; k < 12; k++) { const q = Math.round((hash(t * 31 + k) - .5) * 13); px(12 - k * 4, Math.min(y, q) - 1, 5, Math.abs(q - y) + 3, k & 1 ? 3 : 4); y = q; } ball(4, '#ffffff', 10, 0); }
+  else if (n === 'Fireball' || n === 'Low ember') { for (let k = 5; k >= 0; k--) ball(Math.max(1, 7 - k), k > 3 ? 1 : k > 1 ? 2 : 3, -k * 4 - t % 2, Math.round(Math.sin(t / 2 + k) * 2)); ball(4, 4); ball(2, '#ffffff'); }
+  else if (n === 'Cannonball') { ball(7, '#15131c'); ball(5, '#33303f', -1, -1); ball(2, '#8d8a9b', -2, -3); px(-13 - t % 3, -2, 3, 3, '#8d8a9b'); px(-18, 1, 2, 2, '#5f5b6b'); }
+  else if (n === 'Acid spit') { ball(5, 1); ball(4, 3); ball(1, '#ffffff', 1, -2); for (let k = 1; k < 4; k++) ball(3 - k + (t + k) % 2, 3, -k * 7, -k * 2); }
+  else if (n === 'Swamp bubble') { const r = 10 + (t >> 2) % 2; for (let q = 0; q < 40; q++) { const g = q / 40 * Math.PI * 2; px(Math.round(Math.cos(g) * r), Math.round(Math.sin(g) * r), 2, 2, q % 5 ? 3 : 4); } px(-4, -6, 4, 2, '#ffffff'); px(-6, -4, 2, 3, '#ffffff'); }
+  else if (n === 'Rocket fist') { const k = alt ? '#2f8f5a' : '#a8322e'; ball(6, k, 2); px(-9, -4, 9, 8, '#8b97a6'); px(-9, -4, 9, 2, '#cdd6e0'); px(4, -4, 5, 2, '#ffffff55'); for (let q = 0; q < 4; q++) px(-13 - q * 4 - t % 3, -3 + q, 4, 6 - q * 2, ['#fff2a0', '#ffc145', '#ff8a1f', '#d8322c'][q]); }
+  else { ball(8 + (t >> 2) % 2, 1); ball(6, 2); ball(3, '#1c0f33'); for (let k = 0; k < 6; k++) { const g = t / 6 + k; px(Math.round(Math.cos(g) * 11) - 1, Math.round(Math.sin(g) * 11) - 1, 2, 2, 3); } }
+}
+
+/* One visit to the arena.
+   me: which fighter is yours, 0 for the attacker. who, names, types: a list for both. link: the shared fight from duet.js, or null to play against the computer. */
+export function arena({ h, btn, me, who, names, types, white = 0, stageNo, link = null, direct = () => true, relayed = () => {}, buzz = () => {}, title, won = () => {}, closed = () => {}, text, level = .35, once = false }) {
+  document.querySelector('#arena')?.remove();
+  const alt = [0, who[0] === who[1] ? 1 : 0], ids = who.map(w => CAST[w].id), box = h('div', { id: 'arena', role: 'dialog', 'aria-label': 'The arena', 'data-part': 'meet' }), view = h('canvas', { role: 'img', 'aria-label': 'The fight' }), low = document.createElement('canvas'); low.width = VIEW; low.height = TALL;
+  const x = low.getContext('2d'), X = view.getContext('2d'); let gone = false, raf = 0, last = 0, spare = 0, frames = 0, local = null, cpu = null, told = false, stalled = 0, sent = 0, quitting = 0, quit = false, ended = 0;
+  ids.forEach((id, k) => warm(id, alt[k])); stage(stageNo);
+  const faces = ids.map(id => { const i = new Image(); i.src = uri(portrait(id, 96)).slice(5, -2); return i; });
+
+  /* The controls. A thumb can slide from one direction or button to the next without lifting. */
+  const down = new Map(); let keys = 0, latch = 0;
+  const pad = h('div', { class: 'joy', role: 'group', 'aria-label': 'Move' }), nub = h('i'); pad.innerHTML = [['u', -90], ['r', 0], ['d', 90], ['l', 180]].map(([k, a]) => `<span class="${k}">${icon(a)}</span>`).join(''); pad.append(nub);
+  const five = h('div', { class: 'five', role: 'group', 'aria-label': 'Attack' }, BTN.map(([k, bit, a, b]) => h('div', { class: 'hit ' + k, 'data-bit': bit }, h('b', {}, a), b && h('small', {}, b))));
+  const held = () => { let v = keys; for (const b of down.values()) v |= b; return v; };
+  const paint = () => { const v = held(); for (const b of five.children) b.classList.toggle('on', !!(v & b.dataset.bit)); const dx = (v & R ? 1 : 0) - (v & L ? 1 : 0), dy = (v & D ? 1 : 0) - (v & U ? 1 : 0), n = dx && dy ? .72 : 1; nub.style.transform = `translate(${dx * n * 62}%,${dy * n * 62}%)`; pad.classList.toggle('on', !!(dx || dy)); };
+  const where = e => { const b = pad.getBoundingClientRect(), dx = e.clientX - b.left - b.width / 2, dy = e.clientY - b.top - b.height / 2; if (Math.hypot(dx, dy) < b.width * .11) return 0; const a = Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) & 7; return [R, R | D, D, D | L, L, L | U, U, U | R][a]; };
+  const which = e => { let best = 0, near = 1e9; for (const b of five.children) { const r = b.getBoundingClientRect(), d = Math.hypot(e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2); if (d < near && d < r.width * .95) { near = d; best = +b.dataset.bit; } } return best; };
+  const hold = (el, read) => {
+    const set = e => { const v = read(e), was = down.get(e.pointerId); down.set(e.pointerId, v); if (v !== was) { latch |= v; paint(); if (el === five && v && v & ~(was || 0)) buzz(6); } };
+    el.addEventListener('pointerdown', e => { e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch { /* the finger has already gone */ } down.delete(e.pointerId); set(e); });
+    el.addEventListener('pointermove', e => { if (down.has(e.pointerId)) set(e); });
+    for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(t, e => { if (down.delete(e.pointerId)) paint(); });
+  };
+  hold(pad, where); hold(five, which);
+  const key = e => { const k = KEYBOARD[e.code]; if (!k || box.dataset.part !== 'fight' || e.metaKey || e.ctrlKey) return; e.preventDefault(); if (e.type === 'keydown') { keys |= k; if (!e.repeat) latch |= k; } else keys &= ~k; paint(); };
+  addEventListener('keydown', key); addEventListener('keyup', key); const blur = () => { keys = 0; down.clear(); paint(); }; addEventListener('blur', blur);
+  for (const t of ['contextmenu', 'touchmove', 'gesturestart', 'dblclick']) box.addEventListener(t, e => { if (t !== 'touchmove' || !e.target.closest?.('.meet')) e.preventDefault(); }, { passive: false });
+
+  /* What the fight says about itself. A frame may be played twice when the other phone's buttons arrive, so everything is told only once. */
+  const heard = new Map(), bits = []; let numbers = [];
+  const say = (s0 => (kind, k, more) => {
+    const F = s0()[G.F], id = kind + k, old = heard.get(id); if (old != null && Math.abs(F - old) < 6) return; heard.set(id, F); fightSound(kind);
+    const s = s0(), o = k * SIZE, px = s[o + S.X] / P, py = FLOOR - s[o + S.Y] / P, puff = (n, c, y, v, up = 0) => { for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, q = Math.random() * v; bits.push({ x: px, y: py - y, vx: Math.cos(a) * q, vy: Math.sin(a) * q - up, t: 14 + Math.random() * 14, c: c[i % c.length], s: 1 + (i % 3 > 1) }); } };
+    if (kind === 'hit') puff(12, ['#ffffff', '#ffe27a', '#ffb03a'], 58, 3); if (kind === 'smash') { puff(26, ['#ffffff', '#ffe27a', '#ff7a2a'], 56, 4.6); buzz(18); } if (kind === 'block') puff(8, ['#bfe9ff', '#ffffff'], 58, 2.4);
+    if (kind === 'freeze') puff(26, ['#ffffff', '#aeeeff', '#5fd0f5'], 50, 3.4); if (kind === 'thud' || kind === 'quake') puff(16, ['#d8c9b0', '#a08f7c'], 2, 2.6, .8); if (kind === 'vanish' || kind === 'appear') puff(26, ['#ffffff', `rgb(${gem(ids[k], alt[k])[3]})`, `rgb(${gem(ids[k], alt[k])[1]})`], 48, 3);
+    if ((kind === 'hit' || kind === 'smash') && k === me) buzz(kind === 'smash' ? 40 : 14); if (kind === 'clash') bits.push(...Array.from({ length: 18 }, () => ({ x: s[S.SX] / P, y: FLOOR - s[S.SY] / P, vx: (Math.random() - .5) * 6, vy: (Math.random() - .5) * 6, t: 18, c: '#ffffff', s: 2 })));
+    if (more && (kind === 'hit' || kind === 'smash')) numbers.push({ x: px, y: py - 100, n: more, t: 40 });
+  })(() => state());
+  const state = () => link?.sync ? link.sync.s : local || rest, rest = begin(who[0], who[1]);
+
+  function man(s, k, cam) {
+    const o = k * SIZE, q = s[o + S.ACT], t = s[o + S.T], id = ids[k], m = q === A.SPEC ? CAST[who[k]].specials[s[o + S.MV]] : null, dir = s[o + S.DIR]; let px = Math.round(s[o + S.X] / P - cam), py = Math.round(FLOOR - s[o + S.Y] / P);
+    if (m?.k === 'port' && t >= m.s && t < m.s + 12) return;
+    if ((q === A.HURT || q === A.ICE && s[G.STOP]) && s[G.STOP]) px += s[G.STOP] & 2 ? 2 : -2;
+    const pic = sprite(id, alt[k], posing(s, o), Math.floor((s[G.F] + k * 9) / 9) & 3), gone_ = s[G.OVER] && s[G.OVER] !== k + 1 ? Math.max(0, s[G.OT] - 66) : 0;
+    x.save(); x.translate(px, py); if (dir < 0) x.scale(-1, 1);
+    if (gone_) crumble(x, pic, gone_); else {
+      if (m && (m.k === 'rush' || m.k === 'rise') && t > m.s && t < 60) for (const d of [16, 8]) { x.globalAlpha = d === 8 ? .4 : .2; x.drawImage(pic, -AX - d, -AY + (m.k === 'rise' ? d : 0)); } x.globalAlpha = 1; x.drawImage(pic, -AX, -AY);
+      if (m?.k === 'rise' && t > m.s && t < m.s + 26 || m?.k === 'rush' && t > m.s && t < m.s + m.len) { const c = gem(id, alt[k]); for (let i = 0; i < 9; i++) { const r = hash(s[G.F] * 13 + i); x.fillStyle = `rgb(${c[2 + i % 3]})`; x.fillRect(Math.round(-26 + r * 34), Math.round(-86 * hash(i * 7 + s[G.F])), 3, 3); } }
+      if (m?.k === 'flurry' && t >= m.s && t < m.s + m.len) { const c = gem(id, alt[k]); x.strokeStyle = `rgb(${c[4]})`; x.lineWidth = 2; const a = (t - m.s) % 8 / 8 * 2.4 - 1.4; x.beginPath(); x.arc(14, -62, 34, a - .9, a); x.stroke(); }
+      if (q === A.ATK && s[o + S.MV] === 4 && t > 5 && t < 16) { x.strokeStyle = 'rgba(255,255,255,.75)'; x.lineWidth = 3; x.beginPath(); x.arc(2, -62, 40, .5 - (t - 5) * .22, .9 - (t - 5) * .1); x.stroke(); }
+      if (q === A.ICE) { x.globalAlpha = .55; x.fillStyle = '#8fe6ff'; x.fillRect(-25, -98, 50, 98); x.globalAlpha = .9; x.fillStyle = '#e8fbff'; for (const [a, b, w, l] of [[-25, -98, 50, 2], [-25, -98, 2, 98], [-14, -90, 3, 40], [-9, -84, 2, 22], [12, -50, 3, 34]]) x.fillRect(a, b, w, l); x.fillStyle = '#4fb4dc'; x.fillRect(23, -98, 2, 98); x.fillRect(-25, -2, 50, 2); x.globalAlpha = 1; }
+      if (q === A.DIZZY) for (let i = 0; i < 4; i++) { const a = s[G.F] / 9 + i * 1.57; x.fillStyle = i & 1 ? '#ffe27a' : '#ffffff'; x.fillRect(Math.round(Math.cos(a) * 16) + 6, Math.round(-102 + Math.sin(a) * 4), 3, 3); }
+    }
+    x.restore();
+    if (m?.k === 'slam' && t >= m.s && t < m.s + 16) { const n = (1 - k) * SIZE, z = t - m.s, c = gem(id, alt[k]); if (m.under) { const bx = Math.round(s[n + S.X] / P - cam); for (let i = -2; i <= 2; i++) { const l = Math.round(Math.sin(z / 16 * Math.PI) * (44 - Math.abs(i) * 9)); x.fillStyle = `rgb(${c[1]})`; x.fillRect(bx + i * 11 - 3, FLOOR - l, 6, l); x.fillStyle = `rgb(${c[3]})`; x.fillRect(bx + i * 11 - 3, FLOOR - l, 2, l); for (const d of [-4, 0, 4]) x.fillRect(bx + i * 11 + d - 1, FLOOR - l - 6, 2, 7); } } else for (const e of [-1, 1]) for (let i = 0; i < 8; i++) { const d = 24 + i * 20; if (d > z * 14 + 30) break; const l = Math.max(0, 15 - i - Math.abs(z - i * 1.2)); x.fillStyle = i & 1 ? '#e8d8b8' : '#a08c70'; x.fillRect(px + e * d - 4, FLOOR - l, 9, l); } }
+  }
+  // The loser comes apart into pixels, which drift up and away.
+  let dust = null; function crumble(x, pic, t) {
+    if (!dust || dust.pic !== pic) { const d = pic.getContext('2d').getImageData(0, 0, SW, SH).data, l = []; for (let y = 0; y < SH; y += 2) for (let i = 0; i < SW; i += 2) { const o = (y * SW + i) * 4; if (d[o + 3]) l.push([i - AX, y - AY, `rgb(${d[o]},${d[o + 1]},${d[o + 2]})`, hash(o)]); } dust = { pic, l }; }
+    for (const [a, b, c, r] of dust.l) { const z = t - r * 34 - (AX + a) * .09; if (z > 34) continue; x.fillStyle = c; if (z <= 0) x.fillRect(a, b, 2, 2); else { x.globalAlpha = Math.max(0, 1 - z / 34); x.fillRect(Math.round(a + (r - .3) * z * 1.1), Math.round(b - z * z * .035 - r * z), 2, 2); } } x.globalAlpha = 1;
+  }
+  let cam = (STAGE - VIEW) / 2;
+  function draw() {
+    const s = state(), F = s[G.F], mid = (s[S.X] + s[SIZE + S.X]) / 2 / P - VIEW / 2; cam += (Math.max(0, Math.min(STAGE - VIEW, mid)) - cam) * .25;
+    drawStage(x, stageNo, cam); x.fillStyle = 'rgba(8,4,18,.35)'; for (const o of [0, SIZE]) if (!(s[G.OVER] && s[G.OVER] !== o / SIZE + 1 && s[G.OT] > 90)) { const w = Math.max(8, 30 - s[o + S.Y] / P / 5), a = s[o + S.X] / P - cam; x.fillRect(Math.round(a - w), FLOOR - 1, w * 2, 4); x.fillRect(Math.round(a - w + 5), FLOOR - 2, w * 2 - 10, 6); }
+    const top = [A.ATK, A.SPEC, A.THROW].includes(s[S.ACT]) ? 0 : 1; man(s, 1 - top, cam); man(s, top, cam);
+    for (const k of [0, 1]) { const o = k * SIZE; if (!s[o + S.SHOT]) continue; const i = s[o + S.SFX], a = s[o + S.SX] / P - cam, b = FLOOR - s[o + S.SY] / P, dir = s[o + S.SVX] < 0 ? -1 : 1;
+      if (CAST[who[k]].specials[i].fx === 5) { const hx = s[o + S.X] / P - cam + s[o + S.DIR] * 26; x.fillStyle = '#c9ced8'; for (let q = Math.min(a, hx); q < Math.max(a, hx); q += 6) x.fillRect(Math.round(q), Math.round(b + (q / 6 & 1)), 4, 3); x.fillStyle = '#e8ecf2'; x.fillRect(Math.round(a - 2), Math.round(b - 10), 5, 20); x.fillRect(Math.round(a - dir * 4 - 5), Math.round(b - 11), 10, 4); x.fillRect(Math.round(a - dir * 4 - 5), Math.round(b + 8), 10, 4); x.fillRect(Math.round(a), Math.round(b - 1), dir * 8, 3); } else shot(x, ids[k], i, a, b, dir, s[o + S.ST], alt[k]); }
+    for (let i = bits.length; i--;) { const b = bits[i]; x.fillStyle = b.c; x.fillRect(Math.round(b.x - cam), Math.round(b.y), b.s, b.s); }
+    const W = view.width, k = W / VIEW, shake = s[G.STOP] > 6 ? (s[G.STOP] & 2 ? 3 : -3) * k : 0; X.imageSmoothingEnabled = false; X.drawImage(low, 0, shake, W, view.height); X.imageSmoothingEnabled = true; hud(s, k, F);
+  }
+  const lag = [FULL, FULL];
+  function hud(s, k, F) {
+    X.save(); X.scale(k, k); X.textBaseline = 'middle'; X.lineJoin = 'round'; const font = (n, w = 700) => { X.font = `${w} ${n}px Lexend, Inter, sans-serif`; }, say = (t, a, b, n, c = '#fff', al = 'left', e = 3) => { font(n); X.textAlign = al; X.lineWidth = e; X.strokeStyle = 'rgba(8,6,20,.85)'; X.strokeText(t, a, b); X.fillStyle = c; X.fillText(t, a, b); };
+    for (const i of [0, 1]) {
+      const hp = s[i * SIZE + S.HP], w = 112, a = i ? VIEW - 8 - 26 - 3 - w : 37; lag[i] += (hp - lag[i]) * (hp > lag[i] ? 1 : .06); X.fillStyle = 'rgba(8,6,20,.85)'; X.fillRect(a - 1.5, 8.500, w + 3, 13); const part = (v, c) => { const z = w * v / FULL; X.fillStyle = c; X.fillRect(i ? a : a + w - z, 10, z, 10); }; X.fillStyle = '#3a1020'; X.fillRect(a, 10, w, 10); part(lag[i], '#ffd9a0'); part(hp, hp > 50 ? '#54d08a' : hp > 22 ? '#f0b43c' : '#ee5148'); X.fillStyle = 'rgba(255,255,255,.28)'; const z = w * hp / FULL; X.fillRect(i ? a : a + w - z, 10, z, 3);
+      const fx = i ? VIEW - 34 : 8; X.fillStyle = 'rgba(8,6,20,.85)'; X.fillRect(fx - 1.500, 6.500, 29, 29); if (faces[i].complete && faces[i].naturalWidth) X.drawImage(faces[i], fx, 8, 26, 26); say(`${names[i]}${types ? ', ' + PIECE[types[i]] : ''}`, i ? VIEW - 38 : 38, 28.500, 7.500, i === me ? '#ffe27a' : '#fff', i ? 'right' : 'left', 2.500);
+    }
+    const left = Math.ceil(s[G.TIME] / HZ); say(String(left), VIEW / 2, 16, 15, left < 10 ? '#ff8a78' : '#fff', 'center');
+    if (box.dataset.part !== 'fight') return X.restore();
+    for (const n of numbers) say('-' + n.n, n.x - cam, n.y - (40 - n.t) * .4, 9, '#ffe27a', 'center', 2.500);
+    if (F < INTRO) { const t = F < 55; say(t ? 'Get ready' : 'Fight!', VIEW / 2, 86, t ? 22 : 30 + Math.max(0, 62 - F) * 1.6, t ? '#fff' : '#ffe27a', 'center', 5); }
+    if (s[G.OVER]) { const w = s[G.OVER] - 1, t = s[G.OT]; if (t < 62) say(s[S.HP] && s[SIZE + S.HP] ? 'Time!' : 'Knockout!', VIEW / 2, 84, 30 + Math.max(0, 9 - t) * 3, '#ff8a5a', 'center', 5); else say(`${TITLE[ids[w]]} wins`, VIEW / 2, 84, 24, '#ffe27a', 'center', 5); }
+    if (stalled > 25) say(`Waiting for ${names[1 - me]}…`, VIEW / 2, 120, 11, '#fff', 'center', 3);
+    X.restore();
+  }
+
+  /* The loop: sixty steps a second, however often the screen is drawn */
+  let dirWas = 0; function loop(t) {
+    if (gone) return; raf = requestAnimationFrame(loop); const ms = Math.min(120, t - (last || t)); last = t; spare += ms * HZ / 1000;
+    if (link?.sync && box.dataset.part === 'meet') start(); if (box.dataset.part !== 'fight') { spare = 0; if (++frames % 2) draw(); return; }
+    let n = 0; while (spare >= 1 && n++ < 6) {
+      spare--; frames++; const v = (held() | latch | (quit ? QUIT : 0)) & (1023 ^ (quit ? 0 : QUIT)); latch = 0; let went = true;
+      if (link) { went = link.sync.tick(v, say); if (frames % (direct() ? 1 : 3) === 0) link.send(); } else { const c = cpu(local, 1 - me); step(local, me ? c : v, me ? v : c, say); }
+      stalled = went ? 0 : stalled + 1; for (let i = bits.length; i--;) { const b = bits[i]; b.x += b.vx; b.y += b.vy; b.vy += .16; if (--b.t <= 0) bits.splice(i, 1); } numbers = numbers.filter(q => --q.t > 0);
+    }
+    if (spare > 6) spare = 0;
+    const s = link ? link.sync.sure() : local, dir = state()[me * SIZE + S.DIR]; if (dir !== dirWas) { dirWas = dir; strip.replaceChildren(moveList(h, who[me], dir)); }
+    give.hidden = link ? !(stalled > HZ * 20 && link.quiet > 15000) : true;
+    if (s[G.OVER] && s[G.OT] > 2 && !told) { told = true; over(s[G.OVER] - 1); } if (finished(s) && !ended) { ended = Date.now(); done(s[G.OVER] - 1); } draw();
+  }
+  const fit = () => { const w = Math.round(Math.min(1280, view.clientWidth * Math.min(3, devicePixelRatio || 1))); if (w && w !== view.width) { view.width = w; view.height = Math.round(w * TALL / VIEW); draw(); } };
+  let watcher = null; const start = () => { box.dataset.part = 'fight'; last = 0; spare = 0; if (!link) { local = begin(who[0], who[1]); cpu = rival(level); } heard.clear(); told = false; ended = 0; fit(); };
+  // The winner is certain here, though the ending is still playing.
+  const over = w => won(w === 0); const done = w => { if (link || once) return close(true); box.dataset.part = 'after'; after.replaceChildren(h('h2', {}, w === me ? 'You won the round' : `${TITLE[ids[w]]} won the round`), h('div', { class: 'acts' }, btn('ar-again', 'Fight again', start, 'main'), btn('ar-close', 'Done', () => close(true)))); after.querySelector('button').focus({ preventScroll: true }); };
+  const claim = () => { won(me === 0); close(true); };
+
+  /* Before the fight: who meets whom, and what your fighter can do */
+  const status = h('p', { class: 'hush', role: 'status' }), ready = btn('ar-ready', link ? 'I’m ready' : 'Fight', () => { fightSound('grab'); if (!link) return start(); link.ready(); say2(); }, 'main');
+  const say2 = () => { if (!link || gone) return; const foe = names[1 - me]; ready.disabled = link.isReady; ready.textContent = link.isReady ? 'Ready' : 'I’m ready'; status.textContent = link.old ? link.old === 'you' ? 'Your app is older than theirs. Close it and open it again to get the new version.' : `${foe} has an older version of the app. They need to close it and open it again.` : !link.met ? `Waiting for ${foe} to come to the arena.` : link.isReady ? link.theirsReady ? 'Here we go…' : `${foe} is still getting ready.` : link.theirsReady ? `${foe} is ready.` : `${foe} is here.`; };
+  const side = k => h('div', { class: 'corner' + (k === me ? ' mine' : '') }, face(h, who[k]), h('b', {}, TITLE[ids[k]]), h('small', {}, k === me ? 'You' : names[k], types && `, ${k === white ? 'White' : 'Black'}’s ${PIECE[types[k]]}`));
+  const meet = h('div', { class: 'meet' }, h('h2', {}, title), h('div', { class: 'versus' }, side(0), h('i', {}, 'vs'), side(1)), text && h('p', {}, text), h('h3', {}, `${TITLE[ids[me]]}’s special moves`), moveList(h, who[me], me ? -1 : 1), h('p', { class: 'hush' }, 'Press the arrows one after the other, then the button. Close up, hold toward them and press low punch to throw. Down and high punch is an uppercut.'), status, h('div', { class: 'acts' }, ready, btn('ar-back', link || once ? 'Back to the board' : 'Cancel', () => close(false))));
+  const strip = h('div', { class: 'strip' }, moveList(h, who[me], me ? -1 : 1)), after = h('div', { class: 'after' }), give = btn('ar-claim', `Take the win, ${names[1 - me]} is gone`, claim); give.hidden = true;
+  const out = h('button', { id: 'ar-quit', class: 'quiet', onclick: () => { if (Date.now() - quitting < 3000) { quit = true; out.textContent = 'Give up'; } else { quitting = Date.now(); out.textContent = 'Tap again to give up'; setTimeout(() => { if (!gone) out.textContent = 'Give up'; }, 3000); } } }, 'Give up');
+  box.append(h('div', { class: 'screen' }, view, after), h('div', { class: 'bar' }, strip, out), h('div', { class: 'deck' }, pad, five), give, meet); document.body.append(box); document.documentElement.classList.add('fighting');
+  box.addEventListener('leave', () => (box.dataset.part === 'fight' && (link || once) ? out.click() : close(box.dataset.part === 'after')));
+  watcher = new ResizeObserver(fit); watcher.observe(view); fit(); raf = requestAnimationFrame(loop); const pulse = setInterval(() => { if (gone) return; link?.beat(); say2(); relayed(); }, 350); link?.beat(); say2(); (link ? ready : ready).focus({ preventScroll: true });
+  function close(finished_) { if (gone) return; gone = true; cancelAnimationFrame(raf); clearInterval(pulse); watcher.disconnect(); removeEventListener('keydown', key); removeEventListener('keyup', key); removeEventListener('blur', blur); box.remove(); document.documentElement.classList.remove('fighting'); closed(finished_); }
+  if (self.chessyTest) self.chessyTest.ring = { state, link, direct };
+  return { close, get open() { return !gone; }, get fighting() { return box.dataset.part === 'fight'; }, state };
+}
+
+/* A piece on the chessboard comes apart into pixels. at: its square, as a box inside the board. */
+export function dissolve(board, at, svg) {
+  if (matchMedia('(prefers-reduced-motion:reduce)').matches) return; const N = 48, c = document.createElement('canvas'), i = new Image(), z = 3; c.width = c.height = N * z; c.className = 'crumbs'; c.style.cssText = `left:${at.x - at.w}px;top:${at.y - at.w}px;width:${at.w * 3}px;height:${at.w * 3}px`;
+  i.onload = () => {
+    const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(i, N, N, N, N); const d = x.getImageData(0, 0, N * z, N * z).data, l = []; for (let y = N; y < N * 2; y += 2) for (let q = N; q < N * 2; q += 2) { const o = (y * N * z + q) * 4; if (d[o + 3] > 90) l.push([q, y, `rgb(${d[o]},${d[o + 1]},${d[o + 2]})`, Math.random(), Math.random()]); }
+    board.append(c); const t0 = performance.now(), go = t => { const n = (t - t0) / 1000; if (n > 1.5 || !c.isConnected) return c.remove(); x.clearRect(0, 0, N * z, N * z); for (const [a, b, k, r, v] of l) { const w = n - r * .5; if (w > .9) continue; x.fillStyle = k; if (w <= 0) x.fillRect(a, b, 2, 2); else { x.globalAlpha = 1 - w / .9; x.fillRect(a + (v - .5) * w * 60, b - w * 26 * r + w * w * 34, 2, 2); } } x.globalAlpha = 1; requestAnimationFrame(go); }; requestAnimationFrame(go);
+  }; i.src = uri(svg).slice(5, -2);
+}

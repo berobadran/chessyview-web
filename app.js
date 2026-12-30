@@ -792,6 +792,7 @@ self.claude?.use?.('sample').then(s => { sample = s; if (S) render(); }, () => {
 
 // The Android app's back button: out of a board first, then to the home screen, then out of the app.
 self.chessyBack = () => {
+  const ring = document.querySelector('#arena'); if (ring) { ring.dispatchEvent(new Event('leave')); return true; }
   const open = document.querySelector('dialog[open]'); if (open) { open.close(); return true; }
   const b = ['drill-back', 'pr-back'].map($).find(x => x.offsetParent || !x.closest('[hidden]') && x.closest('section').offsetParent); if (b) { b.click(); return true; }
   if (document.body.dataset.view === 'home') return false; leave(); return true;

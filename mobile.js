@@ -1,0 +1,82 @@
+// The phone layout of the Android app and the web app: one bar at the top, one scrolling area, and the buttons within reach of a thumb.
+// Everywhere else this file does nothing. It moves the page's own controls, so they keep working as they are.
+const app = self.ChessyApp || (self.CHESSY_WEB && matchMedia('(pointer:coarse) and (max-width:719px)').matches ? { web: true, paste: () => navigator.clipboard.readText() } : null);
+export const parts = {};  // the part shown of each long list
+const GEAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h7M18 7h1M5 17h1M12 17h7"/><circle cx="15" cy="7" r="2.700"/><circle cx="9" cy="17" r="2.700"/></svg>', BACK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
+export function mobile({ $, h, prefs }) {
+  if (!app) return;
+  const root = document.documentElement, main = document.querySelector('main'), body = document.body, dialog = $('settings'); root.classList.add('app');
+  const whole = self.scrollTo.bind(self); self.scrollTo = (x, y) => innerWidth > 719 ? typeof x === 'object' ? whole(x) : whole(x, y) : main.scrollTo(typeof x === 'object' ? x : { left: x, top: y });
+
+  /* The bar at the top */
+  const back = h('button', { id: 'bar-back', 'aria-label': 'Back', onclick: () => self.chessyBack() }), title = h('div', { id: 'bar-title', role: 'heading', 'aria-level': '1' });
+  back.innerHTML = BACK; document.querySelector('header>div').prepend(back, title);
+  $('sound').innerHTML = GEAR; $('sound').setAttribute('aria-label', 'Settings');
+
+  /* Settings: everything that is chosen once */
+  const part = (t, ...kids) => [h('h3', {}, t), ...kids], flip = (id, t, on, set) => h('label', { class: 'switch' }, h('span', {}, t), h('input', { id, type: 'checkbox', checked: on, onchange: e => set(e.target.checked) }));
+  const p = prefs.get(); if (p.depth) $('depth').value = p.depth;
+  $('depth').addEventListener('change', () => prefs.set({ ...prefs.get(), depth: $('depth').value }));
+  $('set-title').after(...part('Reviews', $('depth-box'), $('engine-box'), $('player-box')), ...part('Look and sound', flip('light-on', 'Light theme', p.theme === 'light', () => $('theme').click()), !app.web && flip('buzz-on', 'Vibrate on moves', p.buzz !== false, v => { prefs.set({ ...prefs.get(), buzz: v }); if (v) app.tick?.(); })).filter(Boolean));
+  $('sound-on').parentNode.after(h('h3', {}, 'About'), document.querySelector('footer'));
+  $('player-box').querySelector('small').textContent = 'picks your side for you';
+
+  /* Home: paste in one tap, then only what this game needs */
+  const paste = h('button', { id: 'paste', class: 'main', onclick: async () => { try { take(await app.paste?.()); } catch { $('import-msg').textContent = 'The phone didn’t allow reading the clipboard. Touch and hold the box above and choose Paste.'; $('import-msg').className = 'err'; } } }, 'Paste from clipboard'), other = h('button', { id: 'other', class: 'quiet', onclick: () => { $('pgn').value = ''; $('pgn').dispatchEvent(new Event('input')); } }, 'Choose another game');
+  $('by-paste').querySelector('.row').prepend(paste); $('start').before(other);
+  function take(t) {
+    if (!t?.trim()) { $('import-msg').textContent = 'There’s no text on the clipboard. Copy the game’s PGN first.'; $('import-msg').className = 'err'; return; }
+    $('pgn').value = t; $('pgn').dispatchEvent(new Event('input'));
+  }
+  // A game shared to this app from another one.
+  self.chessyShared = () => { const t = app.shared?.(); if (!t) return; while (body.dataset.view !== 'home' && self.chessyBack()); $('mode-paste').click(); take(t); };
+  setTimeout(self.chessyShared);
+  $('import-form').prepend(document.querySelector('.preview'));
+  const ready = () => root.classList.toggle('ready', !$('start').disabled); new MutationObserver(ready).observe($('start'), { attributes: true, attributeFilter: ['disabled'] }); ready();
+
+  /* Long lists show one part at a time */
+  const pickPart = (box, key, short) => {
+    const cards = [...box.querySelectorAll(':scope > .cards > .card')]; if (cards.length < 2) return;
+    const names = cards.map(c => c.querySelector('h3').textContent), now = names.includes(parts[key]) ? parts[key] : names[0];
+    const row = h('div', { class: 'parts', role: 'group', 'aria-label': 'Sections' }, names.map(n => h('button', { 'aria-pressed': String(n === now), onclick: () => { parts[key] = n; box.querySelector('.parts').remove(); pickPart(box, key, short); main.scrollTo(0, 0); } }, short[n] || n)));
+    cards.forEach((c, i) => c.hidden = names[i] !== now); box.querySelector('.pagehead').after(row);
+    const on = row.querySelector('[aria-pressed=true]'); row.scrollLeft = on.offsetLeft - row.clientWidth / 2 + on.offsetWidth / 2;
+  };
+  const watch = (id, key, short) => new MutationObserver(() => { if (!$(id).querySelector('.parts')) pickPart($(id), key, short); }).observe($(id), { childList: true });
+  watch('op-list', 'op', {}); watch('pr-list', 'pr', { 'Learn with the coach': 'Coach', 'From your games': 'Your games', 'Puzzle library': 'Puzzles', 'Play a bot': 'Bots', 'Play a friend': 'Friend', 'Games with friends': 'Friend games', 'Your bot games': 'History' });
+
+  /* Which screen this is */
+  const NAMES = { games: 'My games', progress: 'How I play', openings: 'Openings', practice: 'Practice', busy: 'Reviewing' };
+  let seen = '';
+  function sync() {
+    const v = body.dataset.view, drill = v === 'openings' && !$('drill').hidden, play = v === 'practice' && !$('pr-play').hidden, focus = v === 'review' || v === 'busy' || drill || play;
+    root.classList.toggle('focus', focus);
+    title.textContent = v === 'review' ? $('game-title').querySelector('b')?.textContent || 'Review' : drill ? $('drill-name').querySelector('b')?.textContent : play ? $('pr-name').querySelector('b')?.textContent : NAMES[v] || '';
+    // New text starts at its beginning; stepping through one lesson stays put.
+    const key = v + body.dataset.tab + body.dataset.quiz + (body.dataset.tab === 'guided' ? $('panel').querySelector('h2')?.textContent : '');
+    if (key + title.textContent !== seen) { seen = key + title.textContent; for (const s of document.querySelectorAll('.side')) s.scrollTop = 0; }
+  }
+  // Keeps the coach's words in view. Longer ones first get slightly smaller type, then room from the board, which stays that size for the rest of this screen.
+  let cut = 0, place = '';
+  function fit() {
+    if (!root.classList.contains('focus')) return;
+    const here = body.dataset.view + body.dataset.tab + title.textContent + $('pr-play').dataset.n; if (here !== place) { place = here; cut = 0; root.style.setProperty('--cut', '0px'); }
+    const box = [...document.querySelectorAll('.side.card')].find(s => s.offsetParent), words = box && [...box.querySelectorAll('.lesson')].at(-1); if (!words) return;
+    const bar = body.dataset.tab === 'moves' && body.dataset.view === 'review' ? document.querySelector('#review .nav') : box.querySelector(':scope > .acts') || box.querySelector('#panel > .acts');
+    const over = () => Math.ceil(words.getBoundingClientRect().bottom + box.scrollTop + 6 - (bar ? Math.min(innerHeight, box.getBoundingClientRect().bottom) - bar.offsetHeight : box.getBoundingClientRect().bottom));
+    box.classList.remove('snug'); if (over() <= 0) return;
+    box.classList.add('snug'); const need = over(); if (need <= 0) return;
+    const wide = document.querySelector(`#${body.dataset.view === 'review' ? 'review' : body.dataset.view === 'openings' ? 'drill' : 'pr-play'} .stage`).offsetWidth;
+    cut += Math.max(0, Math.min(need, wide - Math.min(wide, innerHeight < 700 ? 205 : innerWidth * .66))); root.style.setProperty('--cut', cut + 'px');
+  }
+  for (const id of ['panel', 'drill-panel', 'pr-panel']) new MutationObserver(fit).observe($(id), { childList: true, subtree: true });
+  addEventListener('resize', () => { place = ''; fit(); });
+  const o = new MutationObserver(sync); o.observe(body, { attributes: true, attributeFilter: ['data-view', 'data-tab', 'data-quiz'] });
+  for (const id of ['drill', 'pr-play']) o.observe($(id), { attributes: true, attributeFilter: ['hidden'] });
+  for (const id of ['game-title', 'drill-name', 'pr-name', 'panel']) o.observe($(id), { childList: true });
+  sync();
+
+  /* The keyboard needs the room the bottom bar takes */
+  const text = e => e.matches?.('textarea,input:not([type=radio],[type=checkbox],[type=range],[type=file])');
+  addEventListener('focusin', e => root.classList.toggle('typing', text(e.target))); addEventListener('focusout', () => root.classList.remove('typing'));
+}

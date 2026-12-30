@@ -1,0 +1,76 @@
+// Two people, one phone, with a chess clock. Either the phone lies between them and the whole screen turns to whoever is to move,
+// or it's passed along and only the board's sides switch.
+import { Chess } from './vendor/chess.js';
+const TIMES = [[0, 0], [1, 0], [2, 1], [3, 0], [3, 2], [5, 0], [5, 3], [10, 0], [10, 5], [15, 10], [30, 0]], MIN = 60000;
+export const label = ([m, s]) => (!m ? 'No clock' : s ? `${m} | ${s}` : `${m} min`);
+const kind = ([m, s]) => { const t = m + s * 40 / 60; return !m ? 'Take your time' : t < 3 ? 'Bullet' : t < 10 ? 'Blitz' : t < 30 ? 'Rapid' : 'Classical'; };
+export const show = ms => { const t = Math.max(0, ms); if (t < 10000) return (Math.floor(t / 100) / 10).toFixed(1); const s = Math.ceil(t / 1000), m = Math.floor(s / 60); return (m >= 60 ? Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0') : m) + ':' + String(s % 60).padStart(2, '0'); };
+// A side that has run out of time only loses if the other one could still give mate.
+const canMate = (c, side) => { const l = c.board().flat().filter(p => p && p.color === side && p.type !== 'k').map(p => p.type); return l.length > 1 || l.length === 1 && !'nb'.includes(l[0]); };
+
+export function sharedBoard({ $, h, btn, prefs, open, board, show: panel, review, now }) {
+  const mem = () => ({ time: [5, 0], table: true, own: false, ...prefs.get().shared }), keep = v => prefs.set({ ...prefs.get(), shared: { ...mem(), ...v } });
+  let lock = null, wants = false;
+  const awake = async on => { wants = on; try { if (self.ChessyApp) self.ChessyApp.awake?.(on); else if (on) { lock ||= await navigator.wakeLock?.request('screen'); lock?.addEventListener('release', () => { lock = null; }); if (!wants) awake(false); } else { const l = lock; lock = null; await l?.release(); } } catch { /* the screen follows its own timer */ } };
+
+  function menu() {
+    const m = mem(), same = (a, b) => a[0] === b[0] && a[1] === b[1], box = h('div', { class: 'shared' });
+    const redraw = v => { const id = document.activeElement?.id; keep(v); box.replaceWith(menu()); $(id)?.focus({ preventScroll: true }); };
+    const num = (id, text, list, i, unit) => h('label', { for: id }, text, h('select', { id, onchange: e => { const t = [...mem().time]; t[i] = +e.target.value; redraw({ time: t }); } }, list.map(n => h('option', { value: n, selected: n === m.time[i] }, `${n} ${unit}`))));
+    const custom = m.own || !TIMES.some(t => same(t, m.time));
+    box.append(...[m.game && h('div', { class: 'going' }, h('span', {}, `You have a game going, ${label(m.game.time).toLowerCase()}.`), btn('sh-resume', 'Continue', () => play(m.game), 'main')),
+      
+      h('div', { class: 'times', role: 'group', 'aria-label': 'Time for each player' }, TIMES.map((t, i) => h('button', { id: 'sh-t' + i, 'aria-pressed': String(!custom && same(t, m.time)), onclick: () => redraw({ time: t, own: false }) }, h('b', {}, label(t)), h('small', {}, kind(t)))), h('button', { id: 'sh-own', 'aria-pressed': String(custom), onclick: () => redraw({ own: true, time: m.time[0] ? m.time : [20, 0] }) }, h('b', {}, 'Custom'), h('small', {}, custom ? label(m.time) : 'Set your own'))),
+      custom && h('div', { class: 'two-acts' }, num('sh-min', 'Each player', [1, 2, 3, 4, 5, 7, 10, 15, 20, 25, 30, 45, 60, 90, 120], 0, 'min'), num('sh-inc', 'Added per move', [0, 1, 2, 3, 5, 10, 15, 20, 30, 45, 60], 1, 's')),
+      h('label', { class: 'switch' }, h('span', {}, h('b', {}, 'Turn the whole screen'), h('small', {}, m.table ? 'Sit across from each other. Everything turns to face whoever is to move.' : 'Hold the same phone. Only the board switches between White and Black.')), h('input', { id: 'sh-flip', type: 'checkbox', checked: m.table, onchange: e => redraw({ table: e.target.checked }) })),
+      h('div', { class: 'acts' }, btn('sh-new', 'Start the game', () => play({ time: mem().time, moves: [], left: [] }), 'main'))].filter(Boolean));
+    return box;
+  }
+
+  // left: the time on both clocks before each move, so taking a move back also gives the time back.
+  function play(g) {
+    const c = new Chess(); for (const m of g.moves) c.move(m);
+    const full = g.time[0] * MIN, clocked = full > 0, left = g.now ? { ...g.now } : { w: full, b: full }, was = [...g.left];
+    let running = false, paused = clocked && g.moves.length > 0, from = 0, tick = 0, turning = 0, over = null, asking = false, view = c.turn();
+    // In the phone layout the page turns as one; on a wide screen the board and its panel do.
+    const table = mem().table, turned = on => document.documentElement.classList.toggle('turned', on);
+    const D = { fen: () => c.fen(), move };
+    const side = s => (s === 'w' ? 'White' : 'Black'), rest = s => left[s] - (running && c.turn() === s ? performance.now() - from : 0);
+    const stop = () => { if (running) { left[c.turn()] = rest(c.turn()); running = false; } clearInterval(tick); };
+    const go = () => { if (!clocked || over || paused || running || !c.history().length) return; running = true; from = performance.now(); tick = setInterval(() => { if (now() !== D) return away(); if (rest(c.turn()) <= 0) return flag(); faces(); }, 100); };
+    const save = () => keep({ game: over || !c.history().length ? undefined : { time: g.time, moves: c.history(), left: was, now: { ...left } } });
+    const flag = () => { stop(); const s = c.turn(), o = s === 'w' ? 'b' : 'w'; left[s] = 0; end(canMate(c, o) ? { res: o === 'w' ? '1-0' : '0-1', why: `${side(s)} ran out of time.` } : { res: '1/2-1/2', why: `${side(s)} ran out of time, but ${side(o)} doesn’t have enough left to give mate.` }); };
+    const end = r => { stop(); clearTimeout(turning); over = r; asking = false; save(); awake(false); draw(); };
+    const pause = () => { if (over || paused || !clocked) return; stop(); paused = true; save(); if (now() === D) draw(); };
+    const away = () => { pause(); clearInterval(tick); awake(false); };
+    const natural = () => !c.isGameOver() ? null : c.isCheckmate() ? { res: c.turn() === 'w' ? '0-1' : '1-0', why: `Checkmate on move ${Math.ceil(c.history().length / 2)}.` } : { res: '1/2-1/2', why: c.isStalemate() ? 'Stalemate: no legal move and no check.' : c.isInsufficientMaterial() ? 'Neither side has enough left to give mate.' : c.isThreefoldRepetition() ? 'The same position came up three times.' : 'Fifty moves without a capture or pawn move.' };
+    // The move is shown first, then the board turns, and only then does the next player's clock start.
+    const turn = () => { clearTimeout(turning); const f = c.turn(); if (f === view) return go(); turning = setTimeout(() => { if (now() !== D || over) return; view = f; draw(); go(); }, 420); };
+    function move(m) {
+      if (over || paused) return draw(); const s = c.turn(); if (clocked && rest(s) <= 0) return flag();
+      const before = { w: rest('w'), b: rest('b') }; stop(); if (clocked && c.history().length) left[s] += g.time[1] * 1000; was.push(before); c.move(m.san); asking = false;
+      const r = natural(); if (r) return end(r); save(); draw(); turn();
+    }
+    const back = () => { stop(); clearTimeout(turning); over = null; c.undo(); const t = was.pop(); if (t) Object.assign(left, t); if (clocked && left[c.turn()] <= 0) left[c.turn()] = 1000; paused = false; save(); awake(true); draw(); turn(); };
+    const face = s => { const t = rest(s); return h('div', { class: 'clockface' + (c.turn() === s && !over ? ' now' : '') + (clocked && t < 20000 ? ' low' : ''), id: 'sh-' + s }, h('small', {}, side(s)), h('b', { role: 'timer' }, clocked ? show(t) : c.turn() === s && !over ? 'To move' : '')); };
+    const faces = () => { for (const s of 'wb') $('sh-' + s)?.replaceWith(face(s)); };
+    function draw() {
+      if (now() !== D) return; const l = c.history({ verbose: true }), last = l.at(-1), low = view === 'w' ? 'b' : 'w';
+      const about = table && view === 'b'; turned(about);
+      board(c.fen(), { turned: about, last: last?.lan, flip: view === 'b', mine: !over && !paused, names: { w: 'White', b: 'Black' } });
+      const clocks = h('div', { class: 'clocks' }, face(view), face(low));
+      const undo = h('button', { id: 'sh-undo', disabled: !l.length, onclick: back }, 'Take back');
+      if (over) return panel('Two players', label(g.time), h('h2', {}, over.res === '1-0' ? 'White won' : over.res === '0-1' ? 'Black won' : 'A draw'), h('p', {}, over.why), clocks,
+        h('div', { class: 'acts' }, l.length > 1 && btn('pr-review', 'Review', () => review(`[Event "Two players"]\n[Date "${new Date().toLocaleDateString('en-CA').replaceAll('-', '.')}"]\n[White "White"]\n[Black "Black"]\n[Result "${over.res}"]\n${clocked ? `[TimeControl "${g.time[0] * 60}+${g.time[1]}"]\n` : ''}\n${c.history().map((s, i) => (i % 2 ? '' : i / 2 + 1 + '. ') + s).join(' ')} ${over.res}`, 'wb'), 'main'), btn('sh-again', 'Play again', () => play({ time: g.time, moves: [], left: [] })), undo));
+      if (asking) return panel('Two players', label(g.time), h('h2', {}, 'End this game?'), clocks, h('div', { class: 'acts' }, btn('sh-res', `${side(c.turn())} resigns`, () => end({ res: c.turn() === 'w' ? '0-1' : '1-0', why: `${side(c.turn())} resigned.` })), btn('sh-draw', 'Draw', () => end({ res: '1/2-1/2', why: 'You agreed to a draw.' })), btn('sh-on', 'Keep playing', () => { asking = false; draw(); }, 'main')));
+      panel('Two players', label(g.time), h('h2', { 'aria-live': 'polite' }, paused ? 'Paused' : `${side(c.turn())} to move${c.inCheck() ? ', in check' : ''}`), clocks,
+        clocked && !l.length && h('p', {}, 'The clock starts after White’s first move.'),
+        h('div', { class: 'acts' }, clocked && (paused ? btn('sh-pause', 'Continue', () => { paused = false; awake(true); draw(); go(); }, 'main') : h('button', { id: 'sh-pause', disabled: !l.length, onclick: pause }, 'Pause')), undo, btn('sh-end', 'End game', () => { asking = true; draw(); }, 'quiet')));
+    }
+    // A phone that is put away stops the clock.
+    const hidden = () => { if (now() !== D) return document.removeEventListener('visibilitychange', hidden); if (document.visibilityState === 'hidden') away(); else if (!over && !paused) awake(true); };
+    document.addEventListener('visibilitychange', hidden);
+    open(D); D.leave = () => { away(); turned(false); clearTimeout(turning); }; draw(); if (!paused) awake(true);
+  }
+  return { menu };
+}

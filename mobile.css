@@ -1,0 +1,63 @@
+
+/* The Android app's layout (mobile.js) */
+#bar-back,#bar-title{display:none}
+@media(max-width:719px){
+.app,.app body{height:100dvh;overflow:hidden}.app{--b:calc(min(100vw,max(250px,100dvh - 400px)) - var(--cut,0px));-webkit-tap-highlight-color:transparent}
+.app body{display:flex;flex-direction:column;padding:0;overscroll-behavior:none;user-select:none;-webkit-user-select:none}.app :is(input,textarea){user-select:text;-webkit-user-select:text}
+.app main{flex:1;min-height:0;width:100%;box-sizing:border-box;margin:0 0 60px;padding:12px 14px 24px;overflow:hidden auto;overscroll-behavior:contain}
+.app button:active{opacity:.75}
+/* bar */
+.app header{flex:none}.app header>div{padding:0 6px 0 14px!important;height:52px;flex-wrap:nowrap;gap:8px}.app header .tools{display:flex!important;margin-inline-start:auto}.app #theme{display:none}
+.app #sound,.app #bar-back{width:44px;height:44px;padding:10px;border:0;background:none;color:#d5ebec}.app #sound svg,.app #bar-back svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.app #sound circle{fill:var(--deep)}
+.app body:not([data-view=home]) h1{display:none!important}.app body:not([data-view=home]) #bar-title{display:block;min-width:0;flex:1;font:700 20px/1.2 Lexend,-apple-system,Inter,sans-serif;letter-spacing:-.015em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.app.focus #bar-back{display:inline-flex;margin-inline-start:-10px}.app.focus #bar-title{font-size:16px!important}
+.app nav{padding:2px 6px;height:60px;box-sizing:border-box}.app nav button{min-height:54px;border:0;background:none!important;gap:3px}.app nav button svg{box-sizing:border-box;width:50px;height:28px;padding:3px 14px;border-radius:14px}.app nav [aria-current] svg{background:#ffffff24}
+.app:is(.focus,.typing) nav{display:none}.app.typing main{margin-bottom:0}
+.app .pagehead h2,.app .pagehead:not(:has(.segment)){display:none}.app .pagehead{margin-bottom:12px}
+.app .card{padding:16px}.app .cards{gap:12px}
+/* home */
+.app #home{gap:12px}.app #import-form{background:none;box-shadow:none;padding:0;gap:16px}.app #import-form>.segment{margin:0}
+.app #pgn{min-height:84px;height:84px}.app #by-paste .row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.app #paste{grid-column:1/-1;min-height:54px;font-size:17px}.app #example{white-space:nowrap}
+.app #via-lichess,.app #home>.preview,.app #home-caption{display:none}
+.app #import-form>.preview{display:none}.app.ready #import-form>.preview{display:block;width:min(56vw,calc(100dvh - 460px));min-width:150px;margin:0 auto;background:none;box-shadow:none;padding:0}
+.app #import-form #start{position:sticky;bottom:0;min-height:54px;font-size:17px;z-index:3;box-shadow:0 0 0 12px var(--bg)}.app:not(.ready) :is(#start,#other,#side-box),.app.ready :is(#by-paste>h2,#by-paste .row,#pgn,#help,#by-player,#import-form>.segment){display:none}
+.app #side-box{display:grid;grid-template-columns:1fr;gap:8px}.app #side-box label{justify-content:flex-start;padding:10px 14px;min-height:48px;font-size:16px;gap:12px}.app #import-msg{text-align:center;color:var(--soft)}.app #import-msg.err{color:var(--blunder);text-align:start}
+.app #busy{margin:6vh 0 0}.app.focus body[data-view=busy] main{padding:14px}
+/* boards: full width, then the coach, then the buttons */
+.app.focus main{margin:0;padding:0;overflow:hidden}.app.focus .side.card{min-height:0;height:100%;box-sizing:border-box;overflow:hidden auto;overscroll-behavior:contain;border-radius:0;box-shadow:none;padding:12px 16px 0;margin:0}
+.app #review{height:100%;gap:0;grid-template-rows:auto auto minmax(0,1fr)}.app [data-tab=overview] #review{grid-template-rows:auto minmax(0,1fr)}
+.app #review .gamehead{margin:0;padding:0;display:block}.app #game-title{display:none!important}.app .tabs{display:flex;gap:0;padding:0;border-radius:0;background:var(--deep)}.app .tabs button{min-height:44px;border:0;border-radius:0;background:none;color:#a9c9cd;font-size:14px;box-shadow:none}.app .tabs [aria-selected=true]{background:none;color:#fff;box-shadow:inset 0 -3px var(--butter)}
+.app .player{min-height:26px;height:26px;padding:0 10px!important;font-size:14px;box-sizing:border-box;overflow:hidden;width:100vw;margin-inline:calc(50% - 50vw)}.app #review .stage{position:static;width:var(--b);max-width:none!important;padding:0;box-shadow:none;clip-path:none;justify-self:center}.app .table{grid-template-columns:6px minmax(0,1fr);gap:0}.app #bar{border-radius:0;height:auto}.app .board,.app .board cg-container{border-radius:0}
+.app :is(#panel,#drill-panel,#pr-panel){display:flex;flex-direction:column}.app #panel{min-height:100%}.app :is(#panel,#drill-panel,#pr-panel)>*{flex:none}
+.app :is([data-tab=guided] #panel,#drill-panel,#pr-panel)>.acts{order:9;margin:auto -16px 0!important;padding:10px 16px 14px!important;position:sticky;bottom:0;z-index:4;background:var(--card);border-top:1px solid var(--line);display:flex;flex-wrap:nowrap;gap:8px}.app :is([data-tab=guided] #panel,#drill-panel,#pr-panel)>.acts button{min-height:50px;flex:1 1 0;padding-inline:8px}.app :is([data-tab=guided] #panel,#drill-panel,#pr-panel)>.acts .main{flex:1.6 1 0}
+.app #panel>.lesson,.app :is(#drill-panel,#pr-panel) .lesson{margin-bottom:14px}.app [data-quiz=done] #panel>.verdict{margin-bottom:10px}
+.app .stops{margin-bottom:10px}.app [data-quiz=done] .stops{display:none}
+.app [data-tab=overview] .side.card{background:none;padding:12px 14px 20px}.app [data-tab=overview] #panel{gap:12px}.app [data-tab=overview] #panel>*{margin:0}
+.app [data-tab=moves] #review .nav{position:fixed;inset:auto 0 0;z-index:6;margin:0;padding:8px 12px 12px;width:auto;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:1fr 1.5fr 1.5fr 1fr 1.1fr;gap:8px}.app [data-tab=moves] #review .nav button{min-height:50px;font-size:18px;padding:0}.app #n-flip{font-size:15px!important}.app [data-tab=moves] .side.card{padding-bottom:84px}.app #review #n-best{margin:0;border-width:0 0 1px;border-radius:0;min-height:40px}
+.app :is(#openings,#practice):has(:is(#drill,#pr-play):not([hidden])){height:100%}.app :is(#drill,#pr-play):not([hidden]){height:100%;margin:0;gap:0;grid-template-rows:auto minmax(0,1fr)}.app :is(#drill,#pr-play)>.gamehead{display:none}.app :is(#drill,#pr-play) .stage{width:calc(min(100vw,max(260px,100dvh - 340px)) - var(--cut,0px));max-width:none!important}
+.app .segment button{min-height:42px}
+/* one part at a time */
+.parts{display:flex;gap:8px;overflow:auto hidden;margin:0 -14px 12px;padding:0 14px;scrollbar-width:none}.parts button{flex:none;min-height:40px;padding:4px 14px;border-radius:20px;font-size:14px;background:var(--card)}.parts [aria-pressed=true]{background:var(--act);color:var(--on-act);border-color:transparent}
+.app .cards>.card[hidden]{display:none}.app .cards.open>.card>h3{display:none}.app #op-list>p{display:none}
+.app .pills{flex-wrap:nowrap;overflow:auto hidden;margin-inline:-16px;padding-inline:16px;scrollbar-width:none}.app .pills button{flex:none}
+/* settings: a sheet from the bottom */
+.app dialog.card{width:100%;max-width:none;max-height:88dvh;margin:auto 0 0;border-radius:20px 20px 0 0;border-width:1px 0 0;padding:20px 18px 0;overscroll-behavior:contain}.app dialog label small{display:inline;margin:0}.app dialog h2{outline:0;font-size:22px;margin:0}.app dialog h3{font-size:14px;text-transform:uppercase;letter-spacing:.03em;color:var(--soft);margin:22px 0 4px}.app dialog>.acts{position:sticky;bottom:0;background:var(--card);margin:0 -18px;padding:12px 18px 18px;border-top:1px solid var(--line);display:flex;gap:10px}.app dialog>.acts button{flex:1;min-height:50px}.app dialog footer{padding:0 0 18px}
+}
+.app.focus :is(#drill-panel,#pr-panel).side.card{padding-bottom:0}
+@media(max-width:719px){
+/* The coach's words fit under the board: small type, and mobile.js trims the board when a longer answer needs the room */
+.app.focus .side.card{padding:8px 12px 0}.app.focus .side h2{font-size:16px;line-height:1.3;margin-bottom:2px!important}.app.focus .side :is(p,.ask,.verdict){font-size:14px;line-height:1.36}.app.focus .side small{font-size:12.5px}
+.app.focus .side .lesson{padding:8px 11px!important;margin:0 0 8px!important;border-radius:10px}.app.focus .side .lesson h3{font-size:15px!important;line-height:1.25;gap:8px;margin:0 0 4px!important}.app.focus .side .lesson h3 small{font-size:11.5px;line-height:1.2}.app.focus .side .lesson .chip{width:26px;height:26px;border-radius:7px}.app.focus .side .lesson .chip svg{width:18px;height:18px}
+.app.focus .side .lesson p{font-size:14px!important;line-height:1.36;margin:0 0 5px}.app.focus .side .lesson .fix{font-size:13.5px!important}.app.focus .side .lesson>:last-child{margin-bottom:0}
+.app.focus .side .lesson .line{margin-bottom:4px}.app.focus .side .lesson .line button{min-height:34px;padding:4px 7px;font-size:14px}.app.focus .side .lesson .acts{margin:6px 0 4px}.app.focus .side .lesson .acts button{min-height:40px;font-size:14px}
+.app.focus .side.snug .lesson p,.app.focus .side.snug .lesson .fix{font-size:13px!important;line-height:1.32}
+.app.focus :is(#panel,#drill-panel,#pr-panel)>.acts{margin-inline:-12px!important;padding:8px 12px 10px!important}.app.focus :is(#panel,#drill-panel,#pr-panel)>.acts button{min-height:44px;font-size:14.5px;line-height:1.15;padding-inline:6px}
+.app.focus :is(#drill-panel,#pr-panel)>.segment{padding:3px;margin-bottom:8px!important}.app.focus :is(#drill-panel,#pr-panel)>.segment button{min-height:32px!important;padding-block:2px;font-size:14px}
+.app.focus .tabs button{min-height:38px}.app.focus .player{height:24px;min-height:24px}.app.focus .stops{margin-bottom:6px}.app.focus .stops button{min-height:34px}
+.app.focus #pr-panel .switch{margin-top:6px;padding-top:4px}.app [data-tab=moves] #review .nav{padding-block:6px 10px}.app [data-tab=moves] #review .nav button{min-height:44px}
+}
+@media(max-width:719px){.app.ready #with-friend{display:none}.app #with-friend{margin-top:0}
+/* The web app on an iPhone draws under the clock and the home bar */
+.app header{padding-top:env(safe-area-inset-top)}.app nav{height:calc(60px + env(safe-area-inset-bottom))!important;padding-bottom:env(safe-area-inset-bottom)!important}.app main{margin-bottom:calc(60px + env(safe-area-inset-bottom))}.app.focus main{margin-bottom:0}
+.app.focus :is(#panel,#drill-panel,#pr-panel)>.acts,.app [data-tab=moves] #review .nav,.app dialog>.acts{padding-bottom:max(10px,env(safe-area-inset-bottom))!important}}
+@media(max-width:719px){.turned.app header{padding-top:env(safe-area-inset-bottom)}.turned.app #pr-panel>.acts{padding-bottom:max(10px,env(safe-area-inset-top))!important}}

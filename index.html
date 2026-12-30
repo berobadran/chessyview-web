@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en" data-mode="dark">
+<head>
+<meta charset="utf-8">
+<title>Chessyview</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="vendor/board.css">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="mobile.css">
+<link rel="stylesheet" href="web.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/192.png">
+<link rel="apple-touch-icon" href="icons/180.png">
+<meta name="theme-color" content="#0d3b46">
+<meta name="description" content="Review your chess games, train, and play a friend with a private code.">
+<meta property="og:title" content="Chessyview">
+<meta property="og:description" content="Review your chess games, train, and play a friend with a private code.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Chessyview">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script>self.STANDALONE = self.CHESSY_WEB = true;</script>
+</head>
+<body data-view="home">
+<header><div>
+  <h1><svg id="knight" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 21h11v-2.2c0-1-.6-1.6-1.2-2.3 1.6-2.2 2-5.2 1.2-8C16.900 5 14 3.300 10.800 3.200L10 5 8.300 4.200 8.200 7 5 11.200c-.5.8-.2 1.800.6 2.200l1.500.7c.6.200 1.200.1 1.600-.4l.9-1h2.200c-.4 2.500-3.800 3.500-4.100 6.100z"/></svg>Chessyview</h1>
+  <nav aria-label="Sections"><button id="go-home" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 12h16M12 4v16"/></svg><span class="wide">Review a game</span><span class="slim">Review</span></button><button id="go-games" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14M5 12h14M5 18h14"/></svg>My games</button><button id="go-progress" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-6"/></svg>How I play</button><button id="go-openings" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c-2-1.500-5-2-8-1.500V18c3-.5 6 0 8 1.500 2-1.500 5-2 8-1.500V4.500C17 4 14 4.500 12 6zM12 6v13.500"/></svg>Openings</button><button id="go-practice" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".6"/></svg>Practice</button></nav><div class="tools"><button id="sound" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/></svg><span>Sound</span></button><button id="theme" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"></svg><span>Light</span></button></div>
+</div></header>
+<main>
+  <section id="home">
+    <form id="import-form" class="card">
+      <div class="segment" role="group" aria-label="Where the game comes from"><button id="mode-paste" type="button" aria-pressed="true">Paste a game</button><button id="mode-player" type="button" aria-pressed="false">Find a player</button></div>
+      <div id="by-player" hidden>
+        <h2>Find a player’s games</h2>
+        <fieldset id="site-box"><legend>Where they play</legend>
+          <label><input type="radio" name="site" value="chesscom" id="site-chesscom" checked><span>Chess.com</span></label>
+          <label><input type="radio" name="site" value="lichess" id="site-lichess"><span>Lichess</span></label>
+        </fieldset>
+        <div id="who-box"><label for="who">Username</label><div class="seek"><input id="who" list="names" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="search"><datalist id="names"></datalist><button id="find" type="button" class="main">Search</button><a id="find-open" class="button main" target="_blank" rel="noopener noreferrer" hidden>Open</a></div>
+          <label id="mine-box" class="tick"><input id="mine" type="checkbox" checked><span>This is my account <small>adds to How I play</small></span></label></div>
+        <p id="find-far" hidden>This version can’t read other sites, so it opens the player’s game list there. Copy a game’s PGN and paste it here. The downloaded HTML version of this app lists the games for you.</p>
+        <p id="find-note" role="status"></p>
+        <ul id="found" hidden></ul><button id="find-more" type="button" hidden>Older games</button>
+      </div>
+      <div id="by-paste">
+      <h2><label for="pgn">Paste your game</label></h2>
+      <textarea id="pgn" rows="6" spellcheck="false" autocomplete="off" placeholder="1. e4 e5 2. Nf3 Nc6 …"></textarea>
+      <div class="row">
+        <label class="file" for="pgn-file">Open a PGN file<input id="pgn-file" type="file" accept=".pgn,.txt,text/plain"></label>
+        <button id="example" type="button" class="quiet">Use an example game</button>
+      </div>
+      <p id="import-msg" role="status"></p>
+      </div>
+      <div id="pick-game" hidden><label for="game-no">Which game?</label><select id="game-no"></select></div>
+      <fieldset id="side-box">
+        <legend>You played</legend>
+        <label><input type="radio" name="side" id="side-w" value="w" checked><span id="side-w-name">White</span></label>
+        <label><input type="radio" name="side" id="side-b" value="b"><span id="side-b-name">Black</span></label>
+        <label><input type="radio" name="side" id="side-wb" value="wb"><span>Review both</span></label>
+      </fieldset>
+      <div class="two">
+        <div id="player-box"><label for="player">Your username <small>optional, picks your side for you</small></label><input id="player" autocomplete="off" spellcheck="false"></div>
+        <div id="depth-box"><label for="depth">Analysis</label><select id="depth"><option value="12">Quick</option><option value="18" selected>Standard</option><option value="22">Deep</option></select></div>
+      </div>
+      <button id="start" type="submit" class="main" disabled>Review this game</button>
+      <button id="with-friend" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8.500" cy="9" r="3"/><circle cx="16.500" cy="10" r="2.500"/><path d="M3 19c0-3 2.500-5 5.500-5s5.500 2 5.500 5M16 14.500c2.800 0 5 1.700 5 4.500"/></svg>Play a friend</button>
+      <div id="help">
+      <details><summary>Where do I find the PGN?</summary>
+        <p><b>Chess.com:</b> open the finished game, choose Share, then the PGN tab, and copy the text. <b>Lichess:</b> open the game, scroll to “Share &amp; export” and copy the PGN. Any other site or app that exports PGN works too.</p>
+      </details>
+      </div>
+    </form>
+    <div class="preview"><div id="home-board" class="board"></div><p id="home-caption"></p></div>
+  </section>
+  <section id="games"></section>
+  <section id="progress"></section>
+  <section id="openings">
+    <div id="op-list"></div>
+    <div id="drill" hidden>
+      <div class="gamehead"><div id="drill-name"></div><button id="drill-back" type="button">All openings</button></div>
+      <div class="stage"><div class="player" id="drill-top"></div><div id="drill-board" class="board"></div><div class="player" id="drill-bottom"></div></div>
+      <div class="side card" id="drill-panel"></div>
+    </div>
+  </section>
+
+  <section id="busy" class="card">
+    <h2 id="busy-title">Starting Stockfish</h2>
+    <div id="thinking"><span id="wheel" role="progressbar" aria-label="Analysis" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i><b id="wheel-pct">0%</b></span><p id="mutter" aria-hidden="true"></p></div>
+    <p id="busy-note" role="status"></p>
+    <button id="cancel" type="button">Cancel</button>
+  </section>
+
+  <section id="practice">
+    <div id="pr-list"></div>
+    <div id="pr-play" hidden>
+      <div class="gamehead"><div id="pr-name"></div><button id="pr-back" type="button">All practice</button></div>
+      <div class="stage"><div class="player" id="pr-top"></div><div class="boardwrap"><div id="pr-board" class="board"></div><div id="pr-promo" class="promo" hidden></div></div><div class="player" id="pr-bottom"></div></div>
+      <div class="side card" id="pr-panel"></div>
+    </div>
+  </section>
+  <section id="review">
+    <div class="gamehead"><div id="game-title"></div>
+      <div class="tabs" role="tablist">
+        <button role="tab" id="t-overview" type="button"><span class="wide">How you played</span><span class="slim">Overview</span></button><button role="tab" id="t-guided" type="button"><span class="wide">Guided review</span><span class="slim">Guided</span></button><button role="tab" id="t-types" type="button"><span class="wide">Moves by type</span><span class="slim">By type</span></button><button role="tab" id="t-moves" type="button"><span class="wide">All moves</span><span class="slim">Moves</span></button>
+      </div>
+    </div>
+    <div class="stage">
+      <div class="player" id="top-player"></div>
+      <div class="table"><div id="bar" role="img"><i></i><b></b></div><div class="boardwrap"><div id="board" class="board"></div><div id="promo" hidden></div></div></div>
+      <div class="player" id="bottom-player"></div>
+      <div class="nav">
+        <button id="n-first" type="button" aria-label="First position">⏮&#xFE0E;</button><button id="n-prev" type="button" aria-label="Previous move">◀&#xFE0E;</button>
+        <button id="n-next" type="button" aria-label="Next move">▶&#xFE0E;</button><button id="n-last" type="button" aria-label="Last position">⏭&#xFE0E;</button>
+        <button id="n-flip" type="button">Flip</button>
+      </div>
+      <button id="n-best" type="button" aria-pressed="false" hidden><i aria-hidden="true"></i>Best move arrow</button>
+      <svg id="graph" role="img" aria-label="Winning chances for White through the game"></svg>
+    </div>
+    <div class="side card">
+      <div id="panel" role="tabpanel"></div>
+    </div>
+  </section>
+</main>
+<dialog id="settings" class="card" aria-labelledby="set-title">
+  <h2 id="set-title" tabindex="-1" autofocus>Settings</h2>
+  <label class="switch"><span>Sounds</span><input id="sound-on" type="checkbox"></label>
+  <div class="acts"><button id="set-done" type="button" class="main">Done</button></div>
+</dialog>
+<footer>Analysis by <a href="https://stockfishchess.org">Stockfish 19</a> (GPLv3, <a href="https://github.com/nmrugg/stockfish.js">browser build and source</a>). Board by <a href="https://github.com/lichess-org/chessground">Chessground</a>, opening names from <a href="https://github.com/lichess-org/chess-openings">lichess-org</a>, puzzles from the <a href="https://database.lichess.org/#puzzles">Lichess puzzle database</a> (CC0), accuracy by <a href="https://lichess.org/page/accuracy">Lichess’s method</a>.</footer>
+<script type="module" src="app.js"></script>
+<script type="module" src="web.js"></script>
+</body>
+</html>

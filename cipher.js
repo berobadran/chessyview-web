@@ -1,12 +1,14 @@
-// The Cipher: the one shape every piece hides behind in Memory chess. A bishop's foot, a rook's weight, a crown opened into two horns, and a gem that floats like a queen's jewel.
-const art = (body, edge, mark) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 45 45"><g fill="${body}" stroke="${edge}" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"><path d="M10.500 39.500h24c0-3-1.500-4.500-4-5h-16c-2.500.5-4 2-4 5z"/><path d="M15.500 34.500c4.500-2.500 5-6 3.500-10h7c-1.500 4-1 7.500 3.500 10z"/><path d="M9.500 9C7 18 12.500 26 22.500 26S38 18 35.500 9c-1.500 5.500-6.500 9.500-13 9.500S11 14.500 9.500 9z"/><path d="M22.500 4.500l4.500 5.500-4.500 5.500L18 10z"/></g><path d="M13.500 19c2.500 2.700 5.500 3.900 9 3.900s6.500-1.200 9-3.900M15.500 37h14M22.500 28.500v3" fill="none" stroke="${mark}" stroke-width="1.300" stroke-linecap="round"/></svg>`;
-export const WHITE = art('#fff', '#000', '#000'), BLACK = art('#000', '#000', '#fff');
+// The hooded figure every piece hides behind in Memory chess, drawn after a picture. White and Black differ a little, as they do there.
+const HOOD = 'M443 166c-33 0-51 30-57 62-4 28-6 38-14 55-4 9 0 16 8 21 18 13 40 20 63 24 23-4 45-11 63-24 8-5 12-12 8-21-9-17-11-27-15-55-6-32-23-62-56-62z', BODY = 'M376 306c-19 5-31 19-32 37l-15 138h228l-15-138c-1-18-13-32-32-37z';
+const art = (x, w, fill, edge, face, collar, base) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} 142 440 440"><g fill="${fill}" stroke="${edge}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"><path d="${BODY}"/><path d="M443 340v140"/><path d="${HOOD}"/>${face}${collar}${base}<circle cx="443" cy="330" r="12.500" fill="#e5bb5e"/></g></svg>`;
+export const WHITE = art(223, 8, '#fef7ea', '#453d39', '<path d="M443 217c-12 0-21 5-29 12-7 12-9 29-13 47-1 6 1 10 5 14 14 10 27 18 37 27 10-9 23-17 37-27 4-4 6-8 5-14-4-18-6-35-13-47-8-7-17-12-29-12z" fill="#2a2523" stroke="#2a2523"/>', '<path d="M322 482h243q5 0 5 5v6q0 5-6 5c-3 14 4 18 10 23q3 3 3 9H309q0-6 3-9c6-5 13-9 10-23q-6 0-6-5v-6q0-5 6-5z"/>', '<rect x="301" y="530" width="284" height="29" rx="6"/>');
+export const BLACK = art(223, 8, '#1f2022', '#808080', '<path d="M443 212l-29 14c-5 2-6 6-8 12-3 12-4 24-9 38-2 7-1 11 4 16 12 10 28 18 42 27 14-9 30-17 42-27 5-5 6-9 4-16-5-14-6-26-9-38-2-6-3-10-8-12z"/>', '<path d="M322 482h243q7 0 7 5v7q0 5-7 5v22H321v-22q-7 0-7-5v-7q0-5 8-5z"/>', '<rect x="297" y="521" width="293" height="38" rx="6"/>');
 const url = s => `url("data:image/svg+xml,${encodeURIComponent(s)}")`;
 const css = document.createElement('style');
 css.textContent = `.masked piece.white{background-image:${url(WHITE)}!important}.masked piece.black{background-image:${url(BLACK)}!important}`;
 document.head.append(css);
 
-// Turns the pieces on a board into Ciphers, or back again: each one narrows to a line and opens as the other.
+// Turns the pieces on a board into hooded figures, or back again: each one narrows to a line and opens as the other.
 const still = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 export function mask(board, on, quick) {
   if (board.dataset.mask === String(on)) return; const first = board.dataset.mask == null; board.dataset.mask = on; clearTimeout(board.maskTimer); board.classList.remove('closing', 'opening');

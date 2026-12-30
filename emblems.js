@@ -3,7 +3,7 @@ const K = '#17252b', W = '#fff', line = (d, c = K, w = 2) => `<path d="${d}" fil
 const bishop = (c, e) => fill('M24 9c7 5 10 10 10 15 0 4-2.500 7-5 8.500h-10C16.500 31 14 28 14 24c0-5 3-10 10-15z', c) + dot(24, 7.500, 2.8, c) + fill('M15 34h18l3 6H12z', c) + line('M24 17v9M20 21h8', e, 2.4);
 const crown = (c, y = 0) => `<g transform="translate(0 ${y})">${fill('M9 34 6 15l9 7 9-13 9 13 9-7-3 19z', c) + box(9, 36, 30, 4, c, 1.5) + dot(6, 14, 2.4, c) + dot(24, 8, 2.8, c) + dot(42, 14, 2.4, c)}</g>`;
 const knight = (c, e, t) => `<g transform="${t}">${fill('M14 42h22c1-13-1-24-14-28l-3-6-3 6C11 19 8 24 7 28c1 4 5 5 8 3l6-3c0 6-6 7-7 14z', c) + dot(17, 20.500, 1.7, e)}</g>`;
-const cipher = (c, at, k) => `<g fill="${c}" stroke="#2f2260" stroke-width="1.4" stroke-linejoin="round" transform="translate(${at}) scale(${k})"><path d="M10.500 39.500h24c0-3-1.500-4.500-4-5h-16c-2.500.5-4 2-4 5z"/><path d="M15.500 34.500c4.500-2.500 5-6 3.500-10h7c-1.500 4-1 7.500 3.500 10z"/><path d="M9.500 9C7 18 12.500 26 22.500 26S38 18 35.500 9c-1.500 5.500-6.500 9.500-13 9.500S11 14.500 9.500 9z"/><path d="M22.500 4.500l4.500 5.500-4.500 5.500L18 10z"/></g>`;
+const cipher = (c, at, k) => `<g fill="${c}" stroke="#2f2260" stroke-width="13" stroke-linejoin="round" transform="translate(${at}) scale(${k}) translate(-443 -362)"><path d="M376 306c-19 5-31 19-32 37l-15 138h228l-15-138c-1-18-13-32-32-37z"/><path d="M443 166c-33 0-51 30-57 62-4 28-6 38-14 55-4 9 0 16 8 21 18 13 40 20 63 24 23-4 45-11 63-24 8-5 12-12 8-21-9-17-11-27-15-55-6-32-23-62-56-62z"/><path d="M443 217c-12 0-21 5-29 12-7 12-9 29-13 47-1 6 1 10 5 14 14 10 27 18 37 27 10-9 23-17 37-27 4-4 6-8 5-14-4-18-6-35-13-47-8-7-17-12-29-12z" fill="#2f2260"/><path d="M318 484h250v46H318zM301 530h284v29H301z"/></g>`;
 const ART = {
   ruy: ['#c8202f', box(0, 13, 48, 22, '#ffc72c') + bishop('#5b1a1a', '#ffc72c')],  // the Spanish priest
   italian: ['#f6f3ea', box(0, 0, 16, 48, '#1f8f4e') + box(32, 0, 16, 48, '#d3313c') + bishop('#22343b', W)],
@@ -57,7 +57,7 @@ const ART = {
   't-q': ['#c3dbe3', fill('M24 5l15 5v12c0 11-7 17-15 21C16 39 9 33 9 22V10z', '#3f7488') + line('M17 23l5 5 9-10', W, 3.6)],
   't-e': ['#d5cbb8', dot(24, 14, 6.5, '#6f5a3a') + fill('M20 19h8c0 8 3 13 6 17H14c3-4 6-9 6-17z', '#6f5a3a') + box(11, 37, 26, 5, '#6f5a3a', 1.5) + line('M40 20V7M36 11l4-4 4 4', '#2f9c74', 2.8)],
   // Minigames
-  'g-mask': ['#4b3a8c', cipher('#8f7ddb', '13.500 4', .72) + cipher('#8f7ddb', '-1.500 4', .72) + cipher('#ffe08a', '1.500 1.500', 1)],
+  'g-mask': ['#4b3a8c', cipher('#8f7ddb', '12 24', .072) + cipher('#8f7ddb', '36 24', .072) + cipher('#ffe08a', '24 25', .098)],
   's-Minigames': ['#ffd98a', fill('M14 15h20c7 0 10 7 10 14 0 8-7 9-10 3l-2-3H16l-2 3c-3 6-10 5-10-3 0-7 3-14 10-14z', '#7a4fc0') + line('M15 19v7M11.500 22.500h7', W, 2.6) + dot(31, 24.500, 2, '#ffe08a') + dot(35, 20.500, 2, '#ff8f78')],
 };
 export function emblem(id) {

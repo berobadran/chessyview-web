@@ -1,6 +1,7 @@
 // The phone layout of the Android app and the web app: one bar at the top, one scrolling area, and the buttons within reach of a thumb.
 // Everywhere else this file does nothing. It moves the page's own controls, so they keep working as they are.
 const app = self.ChessyApp || (self.CHESSY_WEB && matchMedia('(pointer:coarse) and (max-width:719px)').matches ? { web: true, paste: () => navigator.clipboard.readText() } : null);
+import { emblem } from './emblems.js';
 export const parts = {};  // the part shown of each long list
 const GEAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h7M18 7h1M5 17h1M12 17h7"/><circle cx="15" cy="7" r="2.700"/><circle cx="9" cy="17" r="2.700"/></svg>', BACK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
 export function mobile({ $, h, prefs }) {
@@ -11,6 +12,9 @@ export function mobile({ $, h, prefs }) {
   /* The bar at the top */
   const back = h('button', { id: 'bar-back', 'aria-label': 'Back', onclick: () => self.chessyBack() }), title = h('div', { id: 'bar-title', role: 'heading', 'aria-level': '1' });
   back.innerHTML = BACK; document.querySelector('header>div').prepend(back, title);
+  // Anywhere in a review, one tap takes the last move back.
+  const step = (id, name, d, path) => { const b = h('button', { id, 'aria-label': name, title: name, onclick: () => self.chessyStep(d) }); b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`; return b; };
+  document.querySelector('header .tools').prepend(step('bar-undo', 'Back one move', -1, 'M9 5L4 10l5 5M4 10h10a5.500 5.500 0 0 1 0 11h-3'), step('bar-redo', 'Forward one move', 1, 'M15 5l5 5-5 5M20 10H10a5.500 5.500 0 0 0 0 11h3'));
   $('sound').innerHTML = GEAR; $('sound').setAttribute('aria-label', 'Settings');
 
   /* Settings: everything that is chosen once */
@@ -38,12 +42,11 @@ export function mobile({ $, h, prefs }) {
   const pickPart = (box, key, short) => {
     const cards = [...box.querySelectorAll(':scope > .cards > .card')]; if (cards.length < 2) return;
     const names = cards.map(c => c.querySelector('h3').textContent), now = names.includes(parts[key]) ? parts[key] : names[0];
-    const row = h('div', { class: 'parts', role: 'group', 'aria-label': 'Sections' }, names.map(n => h('button', { 'aria-pressed': String(n === now), onclick: () => { parts[key] = n; box.querySelector('.parts').remove(); pickPart(box, key, short); main.scrollTo(0, 0); } }, short[n] || n)));
+    const row = h('div', { class: 'parts tiles', style: `--n:${names.length > 5 ? 3 : names.length}`, role: 'group', 'aria-label': 'Sections' }, names.map(n => h('button', { 'aria-pressed': String(n === now), onclick: () => { parts[key] = n; box.querySelector('.parts').remove(); pickPart(box, key, short); main.scrollTo(0, 0); } }, emblem('s-' + (short[n] || n)), h('span', {}, short[n] || n))));
     cards.forEach((c, i) => c.hidden = names[i] !== now); box.querySelector('.pagehead').after(row);
-    const on = row.querySelector('[aria-pressed=true]'); row.scrollLeft = on.offsetLeft - row.clientWidth / 2 + on.offsetWidth / 2;
   };
   const watch = (id, key, short) => new MutationObserver(() => { if (!$(id).querySelector('.parts')) pickPart($(id), key, short); }).observe($(id), { childList: true });
-  watch('op-list', 'op', {}); watch('pr-list', 'pr', { 'Learn with the coach': 'Coach', 'From your games': 'Your games', 'Puzzle library': 'Puzzles', 'Play a bot': 'Bots', 'Play a friend': 'Friend', 'Games with friends': 'Friend games', 'Your bot games': 'History' });
+  watch('pr-list', 'pr', { 'Learn with the coach': 'Coach', 'From your games': 'Your games', 'Puzzle library': 'Puzzles', 'Play a bot': 'Bots', 'Play a friend': 'Friend', 'Your bot games': 'History' });
 
   /* Which screen this is */
   const NAMES = { games: 'My games', progress: 'How I play', openings: 'Openings', practice: 'Practice', busy: 'Reviewing' };

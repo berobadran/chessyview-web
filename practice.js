@@ -6,6 +6,7 @@ import { strips } from './strips.js';
 import * as R from './review.js';
 import { BOTS, pick, strength } from './bots.js';
 import { face } from './faces.js';
+import { emblem } from './emblems.js';
 import { ALL } from './course.js';
 import { whyMove } from './openings.js';
 import { openGuide } from './guide.js';
@@ -80,7 +81,7 @@ export function practiceSection({ $, h, btn, card, prefs, store, names, brushes,
         : [h('p', {}, ready.length ? `${ready.length} position${ready.length > 1 ? 's' : ''} where you went wrong. Find the better move. The ones you miss come back until you get them right.` : `All done for now. ${later} position${later > 1 ? 's' : ''} will come back over the next days.`),
           h('div', { class: 'acts' }, ready.length ? btn('pr-mine', ready.length > 10 ? 'Practice 10 of them' : 'Practice them', () => own10(ready), 'main') : null, top && btn('pr-alike', 'Similar puzzles', () => train([...ALIKE[top]].join(''), `Like your slips: ${R.THEMES[top].label.toLowerCase()}`))),
           top && h('small', {}, `Your most common slip is ${R.THEMES[top].label.toLowerCase()}, so similar puzzles train that.`)];
-      const chips = h('div', { class: 'pills', role: 'group', 'aria-label': 'Kind of puzzle' }, [['', 'Mixed'], ...Object.entries(THEMES).map(([k, v]) => [k, v[0]])].map(([k, t]) => h('button', { id: 'th-' + k, 'aria-pressed': String(theme === k), onclick: () => { theme = k; draw(); $('th-' + k).focus(); } }, t)));
+      const chips = h('div', { class: 'tiles', role: 'group', 'aria-label': 'Kind of puzzle' }, [['', 'Mixed'], ...Object.entries(THEMES).map(([k, v]) => [k, v[0]])].map(([k, t]) => h('button', { id: 'th-' + k, 'aria-pressed': String(theme === k), onclick: () => { theme = k; draw(); $('th-' + k).focus(); } }, emblem('t-' + (k || 'x')), h('span', {}, t))));
       const hard = h('div', { class: 'segment', role: 'group', 'aria-label': 'Difficulty' }, [[-250, 'Easier'], [0, 'My level'], [250, 'Harder']].map(([v, t]) => h('button', { id: 'lv' + v, 'aria-pressed': String(level === v), onclick: () => { level = v; draw(); $('lv' + v).focus(); } }, t)));
       const past = m.bots.slice(0, 5), next = ALL.find(l => l.id === m.guide);
       $('pr-list').replaceChildren(h('div', { class: 'pagehead' }, h('h2', {}, 'Practice')),
@@ -89,15 +90,14 @@ export function practiceSection({ $, h, btn, card, prefs, store, names, brushes,
             h('p', {}, h('b', {}, 'Openings: '), 'the idea, every move, the mistakes people really make, and famous games to play through.'), h('p', {}, h('b', {}, 'Puzzles: '), 'hints that make you think, and afterwards why the answer works and why other moves don’t.'),
             next && btn('pr-guide', `Go back to ${next.name}`, () => lesson(next.id), 'link'),
             h('label', { for: 'pr-pick' }, 'Or choose an opening'), h('select', { id: 'pr-pick', onchange: e => e.target.value && lesson(e.target.value) }, h('option', { value: '' }, 'All openings'), ...[['w', 'As White'], ['b', 'As Black']].map(([c, t]) => h('optgroup', { label: t }, ALL.filter(l => l.color === c).map(l => h('option', { value: l.id }, l.name)))))),
-          card('chat', 'teal', 'Play a friend', ...friend.menu()),
+          card('chat', 'teal', 'Play a friend', ...friend.menu(), friend.past()),
           card('target', 'coral', 'From your games', ...own),
           card('star', 'butter', 'Puzzle library', h('p', {}, `Real positions from Lichess. Your puzzle level is ${Math.round(m.rating)}${m.played ? '' : ' to start with'}, and it moves as you solve.`), chips, hard, h('div', { class: 'acts' }, btn('pr-lib', 'Start solving', () => train(theme), 'main'))),
           card('bolt', 'sky', 'Play a bot', g && h('div', { class: 'going' }, h('span', {}, `You have a game going against ${BOTS.find(b => b.id === g.bot)?.name}.`), btn('pr-resume', 'Continue', () => resume(g), 'main')),
             h('p', {}, 'Twenty characters, each with its own openings and habits. You can review any game afterwards.'),
             h('div', { class: 'pills', role: 'group', 'aria-label': 'How strong' }, LEVELS.map(([t], i) => h('button', { id: 'lv-' + i, 'aria-pressed': String(tier === i), onclick: () => { tier = i; draw(); $('lv-' + i).focus({ preventScroll: true }); } }, t))),
             h('ul', { class: 'bots' }, BOTS.filter(LEVELS[tier][1]).map(b => { const w = m.bots.filter(x => x.bot === b.id), won = w.filter(x => x.won === 1).length; return h('li', {}, h('button', { id: 'bot-' + b.id, onclick: () => choose(b) }, face(b.id), h('b', {}, b.name), h('small', {}, b.style), h('small', { class: 'elo' }, b.rating || 'Max'), won > 0 && h('span', { class: 'res win' }, won > 1 ? `Won ${won}` : 'Beaten'))); }))),
-          friend.past(),
-          past.length > 0 && card('list', 'teal', 'Your bot games', h('ul', { class: 'lines' }, past.map((x, i) => h('li', {}, h('button', { id: 'past-' + i, onclick: () => review(x.pgn, x.side) }, h('span', {}, h('b', {}, `${BOTS.find(b => b.id === x.bot)?.name || 'Bot'}, you had ${x.side === 'w' ? 'White' : 'Black'}`), h('small', {}, `${x.n} move${x.n > 1 ? "s" : ""}, ${x.date}`)), h('span', { class: 'res ' + (x.won === 1 ? 'win' : '') }, x.won === 1 ? 'Win' : x.won ? 'Draw' : 'Loss')))))) ));
+          past.length > 0 && card('list', 'teal', 'Your bot games', h('ul', { class: 'lines' }, past.map((x, i) => h('li', {}, h('button', { id: 'past-' + i, onclick: () => review(x.pgn, x.side) }, face(x.bot), h('span', {}, h('b', {}, `${BOTS.find(b => b.id === x.bot)?.name || 'Bot'}, you had ${x.side === 'w' ? 'White' : 'Black'}`), h('small', {}, `${x.n} move${x.n > 1 ? "s" : ""}, ${x.date}`)), h('span', { class: 'res ' + (x.won === 1 ? 'win' : '') }, x.won === 1 ? 'Win' : x.won ? 'Draw' : 'Loss')))))) ));
     };
     draw(); if (!wide) return;
     book = await names; const l = await mistakes(); if (me !== build || D) return; found = l; draw();

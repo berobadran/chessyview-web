@@ -1,6 +1,6 @@
 # Chessyview
 
-**Open the app: https://berobadran.github.io/chessyview-web/**
+**Open the app: https://chessyview-web.vercel.app**
 
 A chess app that runs in the browser: review your games with a coach, learn openings, solve puzzles, play bots, or play a friend with a private invite code. On an iPhone, open the page in Safari, tap Share, then "Add to Home Screen".
 

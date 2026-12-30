@@ -204,3 +204,10 @@ dialog h2{margin-top:0}dialog small{display:block;margin:14px 0}.switch{display:
 /* Two players across one phone: the page is upside down for Black. The board itself stays put and only its pieces turn, so touches land where they should. */
 .turned:not(.app) #pr-play,.turned.app body{rotate:180deg}.turned #pr-board{rotate:180deg}.turned #pr-board coords{display:none}
 .turned #pr-board piece{background-size:0 0}.turned #pr-board piece::after{content:"";position:absolute;inset:0;background-image:inherit;background-size:cover;rotate:180deg}
+.openings{grid-template-columns:repeat(auto-fill,minmax(98px,1fr))}.openings .face{width:58px;height:58px}.openings b{font-size:14px;line-height:1.2;text-wrap:balance}.openings small{margin-top:3px}
+.openings.two{grid-template-columns:repeat(2,minmax(0,1fr))}.back-there{padding:10px 12px;border-radius:12px;background:var(--field);margin-bottom:12px}.back-there .acts{margin:8px 0 0}
+#bar-undo,#bar-redo{display:none}
+/* Choices with a small picture each */
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:8px;margin-bottom:12px}.tiles button{display:grid;justify-items:center;align-content:start;gap:6px;padding:9px 4px 8px;min-height:0;border-radius:12px;background:var(--field);border-color:transparent;font-size:13px;font-weight:600;line-height:1.2;text-align:center;text-wrap:balance}.tiles .face{width:38px;height:38px}.tiles [aria-pressed=true]{background:var(--act);color:var(--on-act)}
+.lines button>.face{width:38px;height:38px;margin-inline-end:4px}#pr-list h4{margin:18px 0 4px;font-size:17px}.lab{margin:4px 0 6px!important;font-weight:600}.own-time label{display:block}
+.lines button>.face+span{flex:1}

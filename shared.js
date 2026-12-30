@@ -6,7 +6,18 @@ export const label = ([m, s]) => (!m ? 'No clock' : s ? `${m} | ${s}` : `${m} mi
 const kind = ([m, s]) => { const t = m + s * 40 / 60; return !m ? 'Take your time' : t < 3 ? 'Bullet' : t < 10 ? 'Blitz' : t < 30 ? 'Rapid' : 'Classical'; };
 export const show = ms => { const t = Math.max(0, ms); if (t < 10000) return (Math.floor(t / 100) / 10).toFixed(1); const s = Math.ceil(t / 1000), m = Math.floor(s / 60); return (m >= 60 ? Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0') : m) + ':' + String(s % 60).padStart(2, '0'); };
 // A side that has run out of time only loses if the other one could still give mate.
-const canMate = (c, side) => { const l = c.board().flat().filter(p => p && p.color === side && p.type !== 'k').map(p => p.type); return l.length > 1 || l.length === 1 && !'nb'.includes(l[0]); };
+export const canMate = (c, side) => { const l = c.board().flat().filter(p => p && p.color === side && p.type !== 'k').map(p => p.type); return l.length > 1 || l.length === 1 && !'nb'.includes(l[0]); };
+
+// The time formats as a grid. get() gives { time, own }, set() keeps a change to them.
+export function timePicker(h, id, get, set) {
+  const m = get(), same = (a, b) => a[0] === b[0] && a[1] === b[1], custom = !!m.time[0] && (m.own || !TIMES.some(t => same(t, m.time))), box = h('div');
+  const redraw = v => { const f = document.activeElement?.id; set(v); box.replaceWith(timePicker(h, id, get, set)); document.getElementById(f)?.focus({ preventScroll: true }); };
+  const num = (key, text, list, i, unit) => h('label', { for: key }, text, h('select', { id: key, onchange: e => { const t = [...get().time]; t[i] = +e.target.value; redraw({ time: t, own: true }); } }, list.map(n => h('option', { value: n, selected: n === m.time[i] }, `${n} ${unit}`))));
+  box.append(h('div', { class: 'times', role: 'group', 'aria-label': 'Time for each player' }, TIMES.map((t, i) => h('button', { id: id + '-t' + i, 'aria-pressed': String(!custom && same(t, m.time)), onclick: () => redraw({ time: t, own: false }) }, h('b', {}, label(t)), h('small', {}, kind(t)))), h('button', { id: id + '-own', 'aria-pressed': String(custom), onclick: () => redraw({ own: true, time: m.time[0] ? m.time : [20, 0] }) }, h('b', {}, 'Custom'), h('small', {}, custom ? label(m.time) : 'Set your own'))),
+    custom ? h('div', { class: 'two-acts own-time' }, num(id + '-min', 'Each player', [1, 2, 3, 4, 5, 7, 10, 15, 20, 25, 30, 45, 60, 90, 120], 0, 'min'), num(id + '-inc', 'Added per move', [0, 1, 2, 3, 5, 10, 15, 20, 30, 45, 60], 1, 's')) : '');
+  return box;
+}
+export const clockface = (h, id, name, ms, on) => h('div', { class: 'clockface' + (on ? ' now' : '') + (ms != null && ms < 20000 ? ' low' : ''), id }, h('small', {}, name), h('b', { role: 'timer' }, ms != null ? show(ms) : on ? 'To move' : ''));
 
 export function sharedBoard({ $, h, btn, prefs, open, board, show: panel, review, now }) {
   const mem = () => ({ time: [5, 0], table: true, own: false, ...prefs.get().shared }), keep = v => prefs.set({ ...prefs.get(), shared: { ...mem(), ...v } });
@@ -14,17 +25,11 @@ export function sharedBoard({ $, h, btn, prefs, open, board, show: panel, review
   const awake = async on => { wants = on; try { if (self.ChessyApp) self.ChessyApp.awake?.(on); else if (on) { lock ||= await navigator.wakeLock?.request('screen'); lock?.addEventListener('release', () => { lock = null; }); if (!wants) awake(false); } else { const l = lock; lock = null; await l?.release(); } } catch { /* the screen follows its own timer */ } };
 
   function menu() {
-    const m = mem(), same = (a, b) => a[0] === b[0] && a[1] === b[1], box = h('div', { class: 'shared' });
-    const redraw = v => { const id = document.activeElement?.id; keep(v); box.replaceWith(menu()); $(id)?.focus({ preventScroll: true }); };
-    const num = (id, text, list, i, unit) => h('label', { for: id }, text, h('select', { id, onchange: e => { const t = [...mem().time]; t[i] = +e.target.value; redraw({ time: t }); } }, list.map(n => h('option', { value: n, selected: n === m.time[i] }, `${n} ${unit}`))));
-    const custom = m.own || !TIMES.some(t => same(t, m.time));
-    box.append(...[m.game && h('div', { class: 'going' }, h('span', {}, `You have a game going, ${label(m.game.time).toLowerCase()}.`), btn('sh-resume', 'Continue', () => play(m.game), 'main')),
-      
-      h('div', { class: 'times', role: 'group', 'aria-label': 'Time for each player' }, TIMES.map((t, i) => h('button', { id: 'sh-t' + i, 'aria-pressed': String(!custom && same(t, m.time)), onclick: () => redraw({ time: t, own: false }) }, h('b', {}, label(t)), h('small', {}, kind(t)))), h('button', { id: 'sh-own', 'aria-pressed': String(custom), onclick: () => redraw({ own: true, time: m.time[0] ? m.time : [20, 0] }) }, h('b', {}, 'Custom'), h('small', {}, custom ? label(m.time) : 'Set your own'))),
-      custom && h('div', { class: 'two-acts' }, num('sh-min', 'Each player', [1, 2, 3, 4, 5, 7, 10, 15, 20, 25, 30, 45, 60, 90, 120], 0, 'min'), num('sh-inc', 'Added per move', [0, 1, 2, 3, 5, 10, 15, 20, 30, 45, 60], 1, 's')),
-      h('label', { class: 'switch' }, h('span', {}, h('b', {}, 'Turn the whole screen'), h('small', {}, m.table ? 'Sit across from each other. Everything turns to face whoever is to move.' : 'Hold the same phone. Only the board switches between White and Black.')), h('input', { id: 'sh-flip', type: 'checkbox', checked: m.table, onchange: e => redraw({ table: e.target.checked }) })),
+    const m = mem(), small = h('small'), say = on => { small.textContent = on ? 'Sit across from each other. Everything turns to face whoever is to move.' : 'Hold the same phone. Only the board switches between White and Black.'; }; say(m.table);
+    return h('div', { class: 'shared' }, ...[m.game && h('div', { class: 'going' }, h('span', {}, `You have a game going, ${label(m.game.time).toLowerCase()}.`), btn('sh-resume', 'Continue', () => play(m.game), 'main')),
+      timePicker(h, 'sh', () => mem(), keep),
+      h('label', { class: 'switch' }, h('span', {}, h('b', {}, 'Turn the whole screen'), small), h('input', { id: 'sh-flip', type: 'checkbox', checked: m.table, onchange: e => { keep({ table: e.target.checked }); say(e.target.checked); } })),
       h('div', { class: 'acts' }, btn('sh-new', 'Start the game', () => play({ time: mem().time, moves: [], left: [] }), 'main'))].filter(Boolean));
-    return box;
   }
 
   // left: the time on both clocks before each move, so taking a move back also gives the time back.
@@ -52,7 +57,7 @@ export function sharedBoard({ $, h, btn, prefs, open, board, show: panel, review
       const r = natural(); if (r) return end(r); save(); draw(); turn();
     }
     const back = () => { stop(); clearTimeout(turning); over = null; c.undo(); const t = was.pop(); if (t) Object.assign(left, t); if (clocked && left[c.turn()] <= 0) left[c.turn()] = 1000; paused = false; save(); awake(true); draw(); turn(); };
-    const face = s => { const t = rest(s); return h('div', { class: 'clockface' + (c.turn() === s && !over ? ' now' : '') + (clocked && t < 20000 ? ' low' : ''), id: 'sh-' + s }, h('small', {}, side(s)), h('b', { role: 'timer' }, clocked ? show(t) : c.turn() === s && !over ? 'To move' : '')); };
+    const face = s => clockface(h, 'sh-' + s, side(s), clocked ? rest(s) : null, c.turn() === s && !over);
     const faces = () => { for (const s of 'wb') $('sh-' + s)?.replaceWith(face(s)); };
     function draw() {
       if (now() !== D) return; const l = c.history({ verbose: true }), last = l.at(-1), low = view === 'w' ? 'b' : 'w';
@@ -72,5 +77,5 @@ export function sharedBoard({ $, h, btn, prefs, open, board, show: panel, review
     document.addEventListener('visibilitychange', hidden);
     open(D); D.leave = () => { away(); turned(false); clearTimeout(turning); }; draw(); if (!paused) awake(true);
   }
-  return { menu };
+  return { menu, awake };
 }

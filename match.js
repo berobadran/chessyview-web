@@ -1,7 +1,8 @@
 // The record of a game between two phones. Each side keeps its own copy and sends it whole; merging is the same in any order and any number of times.
 import { Chess } from './vendor/chess.js';
-// n: which game, r: how often moves were taken back, white: the seat that has White, end: { res, why } once it's over by agreement or resignation.
-export const start = white => ({ n: 1, r: 0, white, moves: [], end: null });
+// n: which game, r: how often moves were taken back, white: the seat that has White, end: { res, why } once it's over by agreement, resignation or time.
+// With a clock: time is [minutes, seconds added per move], spent the milliseconds each move took, and at and by say when (on that seat's own clock) the position last changed.
+export const start = (white, time = null) => ({ n: 1, r: 0, white, moves: [], end: null, time, spent: [], at: 0, by: 'h' });
 export const replay = moves => { const c = new Chess(); for (const m of moves) c.move(m); return c; };
 export const seatToMove = g => (g.moves.length % 2 ? g.white === 'h' ? 'g' : 'h' : g.white);
 export function result(g) {
@@ -11,10 +12,15 @@ export function result(g) {
 }
 const legal = moves => { try { replay(moves); return true; } catch { return false; } };
 const shape = g => g && Number.isInteger(g.n) && g.n > 0 && g.n < 1e4 && Number.isInteger(g.r) && g.r >= 0 && g.r < 1e4 && 'hg'.includes(g.white) && g.white.length === 1 && Array.isArray(g.moves) && g.moves.length < 1200 && g.moves.every(m => typeof m === 'string' && m.length < 9)
-  && (!g.end || ['1-0', '0-1', '1/2-1/2'].includes(g.end.res) && ['resign', 'agreed'].includes(g.end.why));
+  && (!g.end || ['1-0', '0-1', '1/2-1/2'].includes(g.end.res) && ['resign', 'agreed', 'time'].includes(g.end.why));
 // Takes over what the other side knows better. from: the seat that sent it. Anything it couldn't have done by itself is ignored.
+const num = (x, max) => Number.isFinite(x) && x >= 0 && x <= max ? x : 0;
+const clock = g => { const t = Array.isArray(g.time) && num(g.time[0], 600) >= 1 ? [num(g.time[0], 600), num(g.time[1], 600)] : null; return { time: t, spent: t ? g.moves.map((_, i) => num(g.spent?.[i], 864e5 * 30)) : [], at: num(g.at, 1e14), by: g.by === 'g' ? 'g' : 'h' }; };
+// What is left on a side's clock, not counting the move being thought about. Each side's first move is free.
+export const FREE = 2;
+export const left = (g, seat) => g.moves.reduce((t, _, i) => i < FREE || (i % 2 === 0) !== (g.white === seat) ? t : t - g.spent[i] + g.time[1] * 1000, g.time[0] * 60000);
 export function merge(mine, theirs, from) {
-  if (!shape(theirs)) return mine; const g = { n: theirs.n, r: theirs.r, white: theirs.white, moves: theirs.moves, end: theirs.end ? { res: theirs.end.res, why: theirs.end.why } : null };
+  if (!shape(theirs)) return mine; const g = { ...clock(theirs),  n: theirs.n, r: theirs.r, white: theirs.white, moves: theirs.moves, end: theirs.end ? { res: theirs.end.res, why: theirs.end.why } : null };
   if (!mine) return legal(g.moves) ? g : null;
   if (g.n !== mine.n) return g.n > mine.n && legal(g.moves) ? g : mine;
   if (g.r !== mine.r) return g.r > mine.r && legal(g.moves) ? g : mine;
@@ -23,7 +29,7 @@ export function merge(mine, theirs, from) {
   for (let i = 0; i < same; i++) if (g.moves[i] !== mine.moves[i]) return from === 'h' && legal(g.moves) ? g : mine;  // both changed it at the same moment: the host's copy counts
   const moves = g.moves.length > mine.moves.length ? legal(g.moves) ? g.moves : null : mine.moves; if (!moves) return mine;
   const ends = [g.end, mine.end].filter(Boolean).sort((a, b) => a.res + a.why < b.res + b.why ? -1 : 1), end = ends[0] || null;
-  return moves === mine.moves && (end?.res + end?.why) === (mine.end?.res + mine.end?.why) ? mine : { ...mine, moves, end };
+  return moves === mine.moves && (end?.res + end?.why) === (mine.end?.res + mine.end?.why) ? mine : { ...(moves === mine.moves ? mine : { ...g, time: mine.time, spent: mine.time ? moves.map((_, i) => g.spent[i] ?? mine.spent?.[i] ?? 0) : [] }), moves, end };
 }
 export const spot = g => ({ n: g.n, r: g.r, l: g.moves.length, e: !!g.end });
 export const behind = (g, s) => !!s && (g.n > s.n || g.n === s.n && (g.r > s.r || g.r === s.r && (g.moves.length > s.l || !!g.end && !s.e)));

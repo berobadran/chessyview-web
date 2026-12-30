@@ -356,6 +356,9 @@ function open(rev, depth) {
 const fenNow = () => S.branch.at(-1)?.after ?? (S.ply < 0 ? S.rev.start : S.rev.recs[S.ply].after);
 const evalNow = () => S.branch.length ? S.live : S.rev.evals[S.ply + 1];
 const curStop = () => S.rev.recs[S.rev.stops[S.stop]];
+// The position the panel talks about. Stepping back through the game from there leaves the question or the chosen move open.
+const base = () => S.quiz ? curStop().ply - 1 : S.tab === 'types' ? S.types.sel : null, away = () => !S.branch.length && base() != null && S.ply !== base();
+const lookingBack = text => { const r = S.rev.recs[S.ply]; return [h('h2', {}, r ? [numbered(r) + ' ', mark(r.rating)] : 'Starting position'), h('p', {}, S.ply < base() ? 'You’re looking at an earlier move.' : 'You’re looking at a later move.', ' Step with the arrows, or go straight back.'), h('div', { class: 'acts' }, btn('to-base', text, () => goTo(base()), 'main'))]; };
 
 function stopLive() { if (S.worst) { S.worst.ab.abort(); clearTimeout(S.worst.timer); S.worst = null; } S.abort?.abort(); S.abort = null; S.live = null; }
 function goTo(ply) { stopLive(); S.branch = []; S.quiz = S.tab === 'guided' ? S.quiz : null; S.ply = Math.max(-1, Math.min(S.rev.recs.length - 1, ply)); render(); }
@@ -495,6 +498,7 @@ function guided() {
     const top = Object.entries(S.rev.themes).sort((a, b) => b[1] - a[1]).slice(0, 3);
     return [strip, h('h2', {}, 'Take these into your next game'), themeBars(top), h('div', { class: 'acts' }, btn('again', 'Go through them again', () => startStop(0)), btn('another', 'Review another game', () => leave(), 'main'), btn('to-progress', 'See how I play', () => leave('progress')))];
   }
+  if (away()) return [strip, lookingBack(S.quiz.phase === 'done' ? `Back to move ${curStop().no}` : 'Back to the question')];
   const rec = curStop(), q = S.quiz, v = R.voice(rec.color, S.rev.side, S.rev), bestU = rec.E.lines[0].pv[0], last = S.stop === stops.length - 1;
   const next = btn('next-stop', last ? 'Finish' : 'Next moment', () => startStop(S.stop + 1), 'main');
   const head = h('h2', {}, `Move ${rec.no}: ${v.subj} played ${rec.san} `, mark(rec.rating));
@@ -528,7 +532,7 @@ function typesTab() {
     groups.map(g => { const r = g.list.find(r => r.ply === t.sel); return h('section', { class: 'group', id: 'grp-' + g.key },
       h('h3', {}, g.sym && mark(g.key), g.label, h('small', {}, `${g.list.length} move${g.list.length > 1 ? 's' : ''}`)),
       h('div', { class: 'row' }, g.list.map(m => h('button', { id: 'ty-' + m.ply, class: 'move', 'aria-current': m === r || null, onclick: () => { t.sel = m.ply; goTo(m.ply); } }, numbered(m), t.by === 'theme' && [' ', mark(m.rating)]))),
-      r && h('div', { class: 'detail' }, about(r), liveBox(), S.branch.length && !S.worst ? btn('back-pos', 'Back to the position', () => goTo(r.ply)) : null, coach(r))); })];
+      r && h('div', { class: 'detail' }, away() ? h('div', { class: 'back-there' }, lookingBack(`Back to ${numbered(r)}`)) : null, about(r), liveBox(), S.branch.length && !S.worst ? btn('back-pos', 'Back to the position', () => goTo(r.ply)) : null, coach(r))); })];
 }
 const about = r => R.RATINGS[r.rating].bad ? moment(r) : [lesson(r), pvLine('Best line', r.before, r.E.lines[0].pv, r.ply - 1)];
 
@@ -637,7 +641,7 @@ function arrows() {
   const shapes = [], arrow = (u, brush) => shapes.push({ orig: u.slice(0, 2), dest: u.slice(2, 4), brush }), q = S.quiz;
   if (exploring()) { const u = bestArrow && S.live?.lines[0].pv[0]; if (u) arrow(u, 'best'); }
   if (S.worst?.out) { const m = S.branch.at(-1); arrow(m.lan, m.color === S.worst.rec.color ? 'best' : 'bad'); }
-  if (!S.branch.length) {
+  if (!S.branch.length && !(q && away())) {
     if (q?.phase === 'done') { arrow(curStop().uci, 'bad'); arrow(curStop().E.lines[0].pv[0], 'best'); }
     else if (q?.phase === 'ask') { arrow(curStop().uci, 'bad'); if (q.hint > 1) shapes.push({ orig: curStop().E.lines[0].pv[0].slice(0, 2), brush: 'best' }); }
     else if ((S.tab === 'moves' || S.tab === 'types') && S.ply >= 0) { const r = S.rev.recs[S.ply]; if (R.RATINGS[r.rating].bad) arrow(r.E.lines[0].pv[0], 'best'); }
@@ -649,7 +653,7 @@ function drawBoard() {
   const fen = fenNow(), c = new Chess(fen), dests = new Map(), lm = S.branch.at(-1)?.lan ?? S.rev.recs[S.ply]?.uci, turn = c.turn() === 'w' ? 'white' : 'black';
   for (const m of c.moves({ verbose: true })) dests.set(m.from, [...(dests.get(m.from) || []), m.to]);
   const q = S.quiz;
-  const locked = q && (q.phase === 'checking' || q.phase === 'wrong');
+  const locked = q && (q.phase === 'checking' || q.phase === 'wrong' || q.phase === 'ask' && away());
   ground.set({ fen, orientation: S.flip ? 'black' : 'white', turnColor: turn, check: c.inCheck(), lastMove: lm ? [lm.slice(0, 2), lm.slice(2, 4)] : [], movable: { color: locked ? undefined : turn, dests: locked ? new Map() : dests } });
   arrows();
 }
@@ -670,6 +674,7 @@ function render() {
   $('panel').setAttribute('aria-labelledby', 't-' + S.tab);
   $('panel').replaceChildren(...[S.tab === 'overview' ? overview() : S.tab === 'guided' ? guided() : S.tab === 'types' ? typesTab() : movesTab()].flat(9).filter(Boolean));
   gameTitle(); players(); drawBoard(); bar(); graph(); miniGraph(); liveLine();
+  for (const [id, off] of [['bar-undo', S.ply < 0 && !S.branch.length], ['bar-redo', S.branch.length > 0 && !S.worst?.out || S.ply >= S.rev.recs.length - 1 || S.quiz && S.quiz.phase !== 'done' && S.ply >= base()]]) if ($(id)) $(id).disabled = off || S.quiz?.phase === 'checking';
   if (S.tab !== S.drawn) { S.drawn = S.tab; ground.redrawAll(); }
   if ($('coach-q') && typed) $('coach-q').value = typed;
   if (focus && focus !== document.activeElement?.id) $(focus)?.focus({ preventScroll: true });
@@ -680,10 +685,12 @@ function render() {
 function leave(to = 'home') { if (document.body.dataset.view === 'busy') { run?.abort.abort(); run = null; } job?.abort(); if (S) stopLive(); S = null; view(to); }
 function step(d) {
   if (!S) return;
-  if (S.worst?.out) return worstStep(Math.max(1, Math.min(S.worst.out.moves.length, S.worst.step + d)));
-  if (S.branch.length) { if (d < 0) setBranch(S.branch.slice(0, -1)); return; }
-  if (S.tab !== 'moves') { S.tab = 'moves'; S.quiz = null; }
-  goTo(S.ply + d);
+  if (S.worst && d < 0 && S.worst.step < 2) { stopLive(); S.branch = []; return render(); }
+  if (S.worst) return S.worst.out && worstStep(Math.max(1, Math.min(S.worst.out.moves.length, S.worst.step + d)));
+  const q = S.quiz; if (q?.phase === 'checking') return;
+  if (S.branch.length) { if (d > 0) return; if (q?.phase === 'wrong') { q.phase = 'ask'; q.note = ''; } return setBranch(S.branch.slice(0, -1)); }
+  if (S.tab === 'overview' || S.tab === 'guided' && !q) { S.tab = 'moves'; S.quiz = null; }
+  goTo(q && q.phase !== 'done' ? Math.min(base(), S.ply + d) : S.ply + d);
 }
 
 function pick(e) {
@@ -693,6 +700,7 @@ function pick(e) {
 }
 
 /* Wiring */
+self.chessyStep = d => step(d);
 $('n-first').onclick = () => step(-1e4); $('n-prev').onclick = () => step(-1); $('n-next').onclick = () => step(1); $('n-last').onclick = () => step(1e4);
 $('n-best').onclick = () => { bestArrow = !bestArrow; prefs.set({ ...prefs.get(), bestArrow }); arrows(); };
 $('n-flip').onclick = () => { S.flip = !S.flip; render(); };

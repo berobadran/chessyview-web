@@ -4,6 +4,7 @@ import { Chessground } from './vendor/chessground.js';
 import { listen, win } from './sound.js';
 import { strips } from './strips.js';
 import { COURSE, ALL } from './course.js';
+import { emblem } from './emblems.js';
 import { quickPoint } from './review.js';
 
 // The course's own note for this move, or a plain description of what it does.
@@ -18,7 +19,7 @@ export function openingsSection({ $, h, btn, card, prefs, names, brushes, visibl
   const TONE = { popular: ['star', 'butter'], secure: ['flag', 'teal'], confrontational: ['bolt', 'coral'], gambits: ['target', 'sky'], simple: ['book', 'teal'] };
   const record = id => prefs.get().openings?.[id];
   const save = (id, r) => { const p = prefs.get(); prefs.set({ ...p, openings: { ...p.openings, [id]: r } }); };
-  const start = l => { const ms = l.moves.slice(0, 5); return ms.map((m, i) => (i % 2 ? '' : i / 2 + 1 + '. ') + m).join(' ') + ' …'; };
+  const cap = s => s[0].toUpperCase() + s.slice(1);
 
   function list() {
     clearTimeout(timer); D = null; $('drill').hidden = true; $('op-list').hidden = false;
@@ -26,9 +27,9 @@ export function openingsSection({ $, h, btn, card, prefs, names, brushes, visibl
     const all = COURSE[color].flatMap(g => g.lines), known = all.filter(l => record(l.id)?.clean).length;
     $('op-list').replaceChildren(h('div', { class: 'pagehead' }, h('h2', {}, 'Openings'), seg),
       h('p', {}, `Watch a main line with the coach, then play it from memory. ${known ? `You know ${known} of ${all.length} lines as ${color === 'w' ? 'White' : 'Black'}.` : ''}`),
-      h('div', { class: 'cards open' }, COURSE[color].map(g => card(...TONE[g.key], g.title, h('p', {}, g.about), h('ul', { class: 'lines' }, g.lines.map(l => {
-        const r = record(l.id), n = mine(l).length;
-        return h('li', {}, h('button', { id: 'line-' + l.id, onclick: () => open(l.id) }, h('span', {}, h('b', {}, l.name), h('small', {}, start(l)), h('span', {}, l.about)), r && h('span', { class: 'res ' + (r.clean ? 'win' : '') }, r.clean ? 'Known' : `${r.best}/${n}`)));
+      h('div', { class: 'cards open' }, COURSE[color].map(g => card(...TONE[g.key], g.title, h('p', {}, g.about), h('ul', { class: 'bots openings' + (g.lines.length % 3 && g.lines.length < 5 ? ' two' : '') }, g.lines.map(l => {
+        const r = record(l.id), n = mine(l).length, [name, kind] = l.name.split(/, | (?=against)/);
+        return h('li', {}, h('button', { id: 'line-' + l.id, onclick: () => open(l.id) }, emblem(l.id), h('b', {}, name), kind && h('small', {}, cap(kind)), r && h('span', { class: 'res ' + (r.clean ? 'win' : '') }, r.clean ? 'Known' : `${r.best}/${n}`)));
       }))))));
   }
   const mine = l => l.moves.map((_, i) => i).filter(i => (i % 2 === 0) === (l.color ? l.color === 'w' : color === 'w'));

@@ -47,7 +47,7 @@ const BRUSHES = { best: { key: 'best', color: '#0f9d58', opacity: 1, lineWidth: 
 const MOON = '<path d="M20 14.500A8.500 8.500 0 0 1 9.500 4 8.500 8.500 0 1 0 20 14.500z"/>', SUN = '<circle cx="12" cy="12" r="4.500"/><path d="M12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M5.300 18.700l1.400-1.400M17.300 6.700l1.400-1.400"/>';
 function theme() {
   const dark = prefs.get().theme !== 'light', b = $('theme');
-  document.documentElement.dataset.mode = dark ? 'dark' : 'light';
+  document.documentElement.dataset.mode = dark ? 'dark' : 'light'; self.ChessyApp?.bars?.(dark);
   b.firstElementChild.innerHTML = dark ? SUN : MOON; b.lastElementChild.textContent = dark ? 'Light' : 'Dark'; b.setAttribute('aria-label', `Switch to the ${dark ? 'light' : 'dark'} theme`);
 }
 $('theme').onclick = () => { prefs.set({ ...prefs.get(), theme: prefs.get().theme === 'light' ? 'dark' : 'light' }); theme(); };

@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/192.png">
 <link rel="apple-touch-icon" href="icons/180.png">
-<meta name="theme-color" content="#0d3b46">
+<meta name="theme-color" content="#07222a">
 <meta name="description" content="Review your chess games, train, and play a friend with a private code.">
 <meta property="og:title" content="Chessyview">
 <meta property="og:description" content="Review your chess games, train, and play a friend with a private code.">
@@ -20,6 +20,7 @@
 <meta name="apple-mobile-web-app-title" content="Chessyview">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <script>self.STANDALONE = self.CHESSY_WEB = true;</script>
+<link rel="stylesheet" href="look.css">
 </head>
 <body data-view="home">
 <header><div>
@@ -28,6 +29,7 @@
 </div></header>
 <main>
   <section id="home">
+    <div id="greet"></div>
     <form id="import-form" class="card">
       <div class="segment" role="group" aria-label="Where the game comes from"><button id="mode-paste" type="button" aria-pressed="true">Paste a game</button><button id="mode-player" type="button" aria-pressed="false">Find a player</button></div>
       <div id="by-player" hidden>

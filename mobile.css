@@ -9,7 +9,7 @@
 /* bar */
 .app header{flex:none}.app header>div{padding:0 6px 0 14px!important;height:52px;flex-wrap:nowrap;gap:8px}.app header .tools{display:flex!important;margin-inline-start:auto}.app #theme{display:none}
 .app #sound,.app #bar-back{width:44px;height:44px;padding:10px;border:0;background:none;color:#d5ebec}.app #sound svg,.app #bar-back svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.app #sound circle{fill:var(--deep)}
-.app body:not([data-view=home]) h1{display:none!important}.app body:not([data-view=home]) #bar-title{display:block;min-width:0;flex:1;font:700 20px/1.2 Lexend,-apple-system,Inter,sans-serif;letter-spacing:-.015em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.app body:not([data-view=home]) h1{display:none!important}.app body:not([data-view=home]) #bar-title{display:block;min-width:0;flex:1;font:700 20px/1.2 var(--serif);letter-spacing:-.015em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .app.focus #bar-back{display:inline-flex;margin-inline-start:-10px}.app.focus #bar-title{font-size:16px!important}
 .app nav{padding:2px 6px;height:60px;box-sizing:border-box}.app nav button{min-height:54px;border:0;background:none!important;gap:3px}.app nav button svg{box-sizing:border-box;width:50px;height:28px;padding:3px 14px;border-radius:14px}.app nav [aria-current] svg{background:#ffffff24}
 .app:is(.focus,.typing) nav{display:none}.app.typing main{margin-bottom:0}

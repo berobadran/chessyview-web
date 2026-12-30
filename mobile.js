@@ -21,12 +21,14 @@ export function mobile({ $, h, prefs }) {
   const part = (t, ...kids) => [h('h3', {}, t), ...kids], flip = (id, t, on, set) => h('label', { class: 'switch' }, h('span', {}, t), h('input', { id, type: 'checkbox', checked: on, onchange: e => set(e.target.checked) }));
   const p = prefs.get(); if (p.depth) $('depth').value = p.depth;
   $('depth').addEventListener('change', () => prefs.set({ ...prefs.get(), depth: $('depth').value }));
-  $('set-title').after(...part('Reviews', $('depth-box'), $('engine-box'), $('player-box')), ...part('Look and sound', flip('light-on', 'Light theme', p.theme === 'light', () => $('theme').click()), !app.web && flip('buzz-on', 'Vibrate on moves', p.buzz !== false, v => { prefs.set({ ...prefs.get(), buzz: v }); if (v) app.tick?.(); })).filter(Boolean));
+  $('set-title').after(...[...part('Reviews', $('depth-box'), $('engine-box'), $('player-box')), ...part('Look and sound', flip('light-on', 'Light theme', p.theme === 'light', () => $('theme').click()), !app.web && flip('buzz-on', 'Vibrate on moves', p.buzz !== false, v => { prefs.set({ ...prefs.get(), buzz: v }); if (v) app.tick?.(); }))].filter(Boolean));
   $('sound-on').parentNode.after(h('h3', {}, 'About'), document.querySelector('footer'));
   $('player-box').querySelector('small').textContent = 'picks your side for you';
 
-  /* Home: paste in one tap, then only what this game needs */
-  const paste = h('button', { id: 'paste', class: 'main', onclick: async () => { try { take(await app.paste?.()); } catch { $('import-msg').textContent = 'The phone didn’t allow reading the clipboard. Touch and hold the box above and choose Paste.'; $('import-msg').className = 'err'; } } }, 'Paste from clipboard'), other = h('button', { id: 'other', class: 'quiet', onclick: () => { $('pgn').value = ''; $('pgn').dispatchEvent(new Event('input')); } }, 'Choose another game');
+  /* Home: a greeting, one box, then only what this game needs */
+  const greet = () => { const t = new Date().getHours(), n = (prefs.get().friendName || '').trim(); $('greet').innerHTML = $('knight').outerHTML.replace(' id="knight"', ''); $('greet').append(h('span', {}, `${t < 5 ? 'Up late' : t < 12 ? 'Good morning' : t < 18 ? 'Good afternoon' : 'Good evening'}${n ? ', ' + n : ''}`)); }; greet();
+  $('pgn').placeholder = 'Paste a game to review'; const file = document.querySelector('.file'), input = $('pgn-file'); file.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>'; file.append(input); input.setAttribute('aria-label', 'Open a PGN file'); $('example').textContent = 'Try an example';
+  const paste = h('button', { id: 'paste', class: 'main', onclick: async () => { try { take(await app.paste?.()); } catch { $('import-msg').textContent = 'The phone didn’t allow reading the clipboard. Touch and hold the box above and choose Paste.'; $('import-msg').className = 'err'; } } }, 'Paste'), other = h('button', { id: 'other', class: 'quiet', onclick: () => { $('pgn').value = ''; $('pgn').dispatchEvent(new Event('input')); } }, 'Choose another game');
   $('by-paste').querySelector('.row').prepend(paste); $('start').before(other);
   function take(t) {
     if (!t?.trim()) { $('import-msg').textContent = 'There’s no text on the clipboard. Copy the game’s PGN first.'; $('import-msg').className = 'err'; return; }
@@ -70,7 +72,7 @@ export function mobile({ $, h, prefs }) {
     box.classList.remove('snug'); if (over() <= 0) return;
     box.classList.add('snug'); const need = over(); if (need <= 0) return;
     const wide = document.querySelector(`#${body.dataset.view === 'review' ? 'review' : body.dataset.view === 'openings' ? 'drill' : 'pr-play'} .stage`).offsetWidth;
-    cut += Math.max(0, Math.min(need, wide - Math.min(wide, innerHeight < 700 ? 205 : innerWidth * .66))); root.style.setProperty('--cut', cut + 'px');
+    cut += Math.max(0, Math.min(need, wide - Math.min(wide, innerHeight < 760 ? 205 : innerWidth * .66))); root.style.setProperty('--cut', cut + 'px');
   }
   for (const id of ['panel', 'drill-panel', 'pr-panel']) new MutationObserver(fit).observe($(id), { childList: true, subtree: true });
   addEventListener('resize', () => { place = ''; fit(); });

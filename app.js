@@ -754,8 +754,8 @@ function choosePlayed(g, c) {
   // Someone else's game is reviewed for both sides, so it never counts toward this person's own profile.
   $('side-' + (mine ? c : 'wb')).checked = true; homePreview(); analyse();
 }
-$('mode-paste').onclick = () => { homeMode('paste'); prefs.set({ ...prefs.get(), home: 'paste' }); };
-$('mode-player').onclick = () => { homeMode('player'); prefs.set({ ...prefs.get(), home: 'player' }); };
+$('mode-paste').onclick = () => { homeMode('paste'); };
+$('mode-player').onclick = () => { homeMode('player'); };
 document.querySelectorAll('[name=site]').forEach(x => x.onchange = () => { looking?.abort(); found = null; foundList(); findNote(''); $('names').replaceChildren(); $('who').value = prefs.get().accounts?.[site()] || $('who').value; finder(); });
 $('find').onclick = () => find(); $('find-more').onclick = () => find(found.more);
 $('who').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); Players.offered() ? find() : $('find-open').click(); } };
@@ -763,7 +763,7 @@ let hint; $('who').oninput = () => {
   finder(); clearTimeout(hint); const t = $('who').value.trim();
   if (site() === 'lichess' && Players.offered() && t.length > 2) hint = setTimeout(() => Players.suggest(t, AbortSignal.timeout(5000)).then(l => $('names').replaceChildren(...l.slice(0, 8).map(n => h('option', { value: n }))), () => {}), 300);
 };
-homeMode(prefs.get().home === 'player' ? 'player' : 'paste'); $('who').value = prefs.get().accounts?.[site()] || ''; finder();
+homeMode('paste'); $('who').value = prefs.get().accounts?.[site()] || ''; finder();
 async function readFile(f) { if (!f) return; if (f.size > 5e6) return msg('That file is over 5 MB. Export a smaller set of games.', true); $('pgn').value = await f.text(); readText(); }
 $('pgn-file').onchange = e => { readFile(e.target.files[0]); e.target.value = ''; };
 addEventListener('dragover', e => { if (e.dataTransfer?.types.includes('Files')) e.preventDefault(); });
@@ -796,7 +796,7 @@ self.chessyBack = () => {
   const b = ['drill-back', 'pr-back'].map($).find(x => x.offsetParent || !x.closest('[hidden]') && x.closest('section').offsetParent); if (b) { b.click(); return true; }
   if (document.body.dataset.view === 'home') return false; leave(); return true;
 };
-mobile({ $, h, prefs });
+mobile({ $, h, prefs, store, isExample });
 // Keep typed text and the open review when a new version of the page loads.
 const hot = self.claude?.hot;
 hot?.snapshot(() => ({ pgn: $('pgn').value, side: side(), player: $('player').value, depth: $('depth').value, open: S && { pgn: S.rev.pgn, evals: S.rev.evals, side: S.rev.side, depth: S.depth, tab: S.tab, ply: S.ply } }));

@@ -56,7 +56,7 @@ export function sharedBoard({ $, h, btn, prefs, open, board, show: panel, review
     // Each player's one look: the clocks stop, and the real pieces stand there for five seconds.
     const eyeLeft = () => (eye ? LOOK - (performance.now() - eye.t) : 0), shut = () => { clearInterval(eyes); eye = null; lookLine(h, $('pr-board'), 0); };
     const look = s => {
-      if (over || paused || counting || eye || looks[s]) return; stop(); clearTimeout(turning); looks[s] = true; slip = ''; asking = false; eye = { s, t: performance.now() }; save(); draw(); let sec = 5;
+      if (over || paused || counting || eye || looks[s] || c.turn() !== s) return; stop(); clearTimeout(turning); looks[s] = true; slip = ''; asking = false; eye = { s, t: performance.now() }; save(); draw(); let sec = 5;
       eyes = setInterval(() => { if (now() !== D) return shut(); const n = Math.ceil(eyeLeft() / 1000); if (n <= 0) { shut(); draw(); return turn(); } if (n !== sec) { sec = n; draw(); } }, 100);
     };
     // The move is shown first, then the board turns, and only then does the next player's clock start.
@@ -80,7 +80,7 @@ export function sharedBoard({ $, h, btn, prefs, open, board, show: panel, review
         h('div', { class: 'acts' }, l.length > 1 && btn('pr-review', 'Review', () => review(`[Event "${title}"]\n[Date "${new Date().toLocaleDateString('en-CA').replaceAll('-', '.')}"]\n[White "White"]\n[Black "Black"]\n[Result "${over.res}"]\n${clocked ? `[TimeControl "${g.time[0] * 60}+${g.time[1]}"]\n` : ''}\n${c.history().map((s, i) => (i % 2 ? '' : i / 2 + 1 + '. ') + s).join(' ')} ${over.res}`, 'wb'), 'main'), btn('sh-again', 'Play again', () => play({ mode: g.mode, time: g.time, moves: [], left: [] })), undo));
       if (asking) return panel(title, label(g.time), h('h2', {}, 'End this game?'), clocks, h('div', { class: 'acts' }, btn('sh-res', `${side(c.turn())} resigns`, () => end({ res: c.turn() === 'w' ? '0-1' : '1-0', why: `${side(c.turn())} resigned.` })), btn('sh-draw', 'Draw', () => end({ res: '1/2-1/2', why: 'You agreed to a draw.' })), btn('sh-on', 'Keep playing', () => { asking = false; draw(); }, 'main')));
       panel(title, label(g.time), h('h2', { 'aria-live': 'polite' }, counting ? 'Remember the pieces' : eye ? `${side(eye.s)}’s look: ${Math.max(1, Math.ceil(eyeLeft() / 1000))}` : paused ? 'Paused' : `${side(c.turn())} to move${c.inCheck() ? ', in check' : ''}`), clocks,
-        g.mode && h('div', { class: 'two-acts peeks' }, [view, low].map(s => lookButton(h, 'sh-look-' + s, looks[s] ? `${side(s)}: used` : `${side(s)}: show pieces`, !!looks[s] || counting || paused || !!eye, () => look(s)))),
+        g.mode && h('div', { class: 'two-acts peeks' }, [view, low].map(s => lookButton(h, 'sh-look-' + s, looks[s] ? `${side(s)}: used` : `${side(s)}: show pieces`, !!looks[s] || counting || paused || !!eye || c.turn() !== s, () => look(s)))),
         slip && h('p', { role: 'status' }, slip), clocked && !l.length && !counting && h('p', {}, 'The clock starts after White’s first move.'),
         h('div', { class: 'acts' }, clocked && (paused ? btn('sh-pause', 'Continue', () => { paused = false; awake(true); draw(); go(); }, 'main') : h('button', { id: 'sh-pause', disabled: !l.length || !!eye, onclick: pause }, 'Pause')), undo, h('button', { id: 'sh-end', class: 'quiet', disabled: !!eye, onclick: () => { asking = true; draw(); } }, 'End game')));
     }

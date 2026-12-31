@@ -42,7 +42,7 @@ let bestArrow = !!prefs.get().bestArrow;
 let ground, homeGround, job, S = null, sample = null;
 let games = [], picked = null;
 
-const BRUSHES = { best: { key: 'best', color: '#0f9d58', opacity: 1, lineWidth: 11 }, bad: { key: 'bad', color: '#e03a1a', opacity: 1, lineWidth: 11 } };
+const BRUSHES = { best: { key: 'best', color: '#0f9d58', opacity: 1, lineWidth: 11 }, bad: { key: 'bad', color: '#e03a1a', opacity: 1, lineWidth: 11 }, mine: { key: 'mine', color: '#2b62c9', opacity: .5, lineWidth: 8 }, slip: { key: 'slip', color: '#e03a1a', opacity: .45, lineWidth: 8 } };
 
 /* ---------- Theme ---------- */
 // Dark unless the person switches to light. The button names the theme it switches to.
@@ -434,7 +434,9 @@ async function tryAnswer(m) {
   if (!e) { q.phase = 'ask'; S.branch = []; q.note = 'The engine couldn’t check that move. Try it again.'; return render(); }
   const wb = R.pov(R.winPct(best), rec.color), wa = R.pov(R.winPct(known || e.lines[0]), rec.color), loss = m.lan === best.pv[0] ? 0 : wb - wa;
   if (loss < 5) {
-    q.phase = 'done'; q.solved = m.lan === best.pv[0] ? `${mv(m.san)} is the engine’s top choice.` : `${mv(m.san)} works too. The engine’s first pick is ${mv(R.san(rec.before, best.pv[0]))}.`;
+    q.phase = 'done'; q.solved = m.lan === best.pv[0] ? `${mv(m.san)} is the engine’s top choice.` : `${mv(m.san)} works too. The engine’s first pick is ${mv(R.san(rec.before, best.pv[0]))}, the green arrow. Yours is the faint blue one.`;
+    // Back to the question's position, so both moves can be seen side by side.
+    if (m.lan !== best.pv[0]) { q.mine = m.lan; S.branch = []; }
     S.seen.add(rec.ply); passed(rec, true); Sound.win($('board'));
   } else {
     q.phase = 'wrong';
@@ -468,7 +470,7 @@ function lesson(rec, brief) {
   const why = kind.bad ? rec.why
     : rec.rating === 'book' ? `Known theory${S.rev.opening ? ' in the ' + S.rev.opening.slice(4) : ''}.${pt ? ` ${pt}.` : ''}`
     : rec.rating === 'forced' ? 'It was the only legal move, so there was nothing to choose.'
-    : rec.rating === 'good' ? `${pt ? pt + '.' : 'A solid move.'} It keeps the position healthy, though the engine slightly prefers ${mv(R.san(rec.before, rec.E.lines[0].pv[0]))}.` : R.praise(rec);
+    : rec.rating === 'good' ? `${pt ? pt + '.' : 'A solid move.'} It keeps the position healthy, though the engine slightly prefers ${mv(R.san(rec.before, rec.E.lines[0].pv[0]))}, the green arrow.` : R.praise(rec);
   const same = kind.bad ? S.rev.recs.filter(r => r.color === rec.color && r.theme === rec.theme).length : 0, theme = R.THEMES[rec.theme];
   return h('section', { class: 'lesson ' + (kind.bad ? 'off' : 'on'), 'aria-label': 'Coach' },
     h('h3', {}, icon, h('span', {}, h('small', {}, brief ? `Coach on ${numbered(rec)}` : 'Coach'), kind.bad ? `Why ${mv(rec.san)} is ${name}` : rec.rating === 'forced' ? `${mv(rec.san)} was forced` : rec.rating === 'book' ? `Why ${mv(rec.san)} is played` : `Why ${mv(rec.san)} is ${rec.rating === 'great' ? 'a great move' : rec.rating === 'best' ? 'the best move' : 'a good move'}`)),
@@ -674,9 +676,9 @@ function arrows() {
   if (exploring()) { const u = bestArrow && S.live?.lines[0].pv[0]; if (u) arrow(u, 'best'); }
   if (S.worst?.out) { const m = S.branch.at(-1); arrow(m.lan, m.color === S.worst.rec.color ? 'best' : 'bad'); }
   if (!S.branch.length && !(q && away())) {
-    if (q?.phase === 'done') { arrow(curStop().uci, 'bad'); arrow(curStop().E.lines[0].pv[0], 'best'); }
+    if (q?.phase === 'done') { q.mine ? arrow(q.mine, 'mine') : arrow(curStop().uci, 'bad'); arrow(curStop().E.lines[0].pv[0], 'best'); }
     else if (q?.phase === 'ask') { arrow(curStop().uci, 'bad'); if (q.hint > 1) shapes.push({ orig: curStop().E.lines[0].pv[0].slice(0, 2), brush: 'best' }); }
-    else if ((S.tab === 'moves' || S.tab === 'types') && S.ply >= 0) { const r = S.rev.recs[S.ply]; if (R.RATINGS[r.rating].bad) arrow(r.E.lines[0].pv[0], 'best'); }
+    else if ((S.tab === 'moves' || S.tab === 'types') && S.ply >= 0) { const r = S.rev.recs[S.ply], bad = R.RATINGS[r.rating].bad, u = r.E.lines[0].pv[0]; if ((bad || r.rating === 'good') && u !== r.uci) { arrow(r.uci, bad ? 'slip' : 'mine'); arrow(u, 'best'); } }
   }
   ground.setAutoShapes(shapes);
   $('n-best').hidden = !exploring(); $('n-best').setAttribute('aria-pressed', String(bestArrow));

@@ -151,7 +151,7 @@ export function practiceSection({ $, h, btn, card, prefs, store, names, brushes,
       const { rec } = x, best = rec.E.lines[0], me = { phase: 'ask', hint: 0, slip: false, fen: () => rec.before };
       const draw = () => {
         const ask = me.phase === 'ask' || me.phase === 'wrong', from = best.pv[0].slice(0, 2), done = me.phase === 'done';
-        board(me.phase === 'checking' ? me.tried.after : rec.before, { last: me.phase === 'checking' ? me.tried.lan : x.prev?.uci, flip: rec.color === 'b', mine: ask, shapes: me.phase === 'checking' ? [] : done ? [arrow(rec.uci, 'bad'), arrow(best.pv[0], 'best')] : [arrow(rec.uci, 'bad'), ...(me.hint > 1 ? [{ orig: from, brush: 'best' }] : [])] });
+        board(me.phase === 'checking' ? me.tried.after : rec.before, { last: me.phase === 'checking' ? me.tried.lan : x.prev?.uci, flip: rec.color === 'b', mine: ask, shapes: me.phase === 'checking' ? [] : done ? [me.near ? arrow(me.near, 'mine') : arrow(rec.uci, 'bad'), arrow(best.pv[0], 'best')] : [arrow(rec.uci, 'bad'), ...(me.hint > 1 ? [{ orig: from, brush: 'best' }] : [])] });
         const piece = R.NAME[new Chess(rec.before).get(from).type];
         show('From your games', `${x.game}${x.date ? ', ' + x.date : ''}`,
           h('h2', {}, done ? me.slip ? 'This one will come back' : 'You found it' : me.phase === 'checking' ? 'Checking' : 'Find a better move', h('small', {}, ` ${total - queue.length > 0 ? `${queue.length} left` : ''}`)),
@@ -168,7 +168,7 @@ export function practiceSection({ $, h, btn, card, prefs, store, names, brushes,
         let A; try { A = await look(m.after); } catch (e) { if (D === me && me.phase === 'checking') { me.phase = 'ask'; me.note = 'The engine couldn’t check that move. Try it again.'; draw(); } return; }
         if (D !== me || me.phase !== 'checking') return;
         const loss = R.pov(R.winPct(best), rec.color) - R.pov(R.winPct(A.lines[0]), rec.color);
-        if (loss < 5) { me.said = `${mv(m.san)} works. The engine’s first pick is ${mv(R.san(rec.before, best.pv[0]))}.`; win($('pr-board')); return end(); }
+        if (loss < 5) { me.near = m.lan; me.said = `${mv(m.san)} works. The engine’s first pick is ${mv(R.san(rec.before, best.pv[0]))}, the green arrow. Yours is the faint blue one.`; win($('pr-board')); return end(); }
         me.slip = true; me.phase = 'wrong'; me.title = `${mv(m.san)} doesn’t solve it`; me.note = R.explain(rec.before, m.lan, rec.E, A, R.voice(rec.color, rec.color)).why; draw();
       };
       open(me); draw();

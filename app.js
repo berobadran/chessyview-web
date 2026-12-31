@@ -532,9 +532,13 @@ function guided() {
   const head = h('h2', {}, `Move ${rec.no}: ${v.subj} played ${rec.san} `, mark(rec.rating));
   if (q.phase === 'done') return [strip, head, q.solved && h('p', { class: 'verdict' }, q.solved), moment(rec), liveBox(), h('div', { class: 'acts stick' }, next, S.branch.length && !S.worst ? btn('back-pos', 'Back to the position', () => setBranch([])) : null), coach(rec)];
   const piece = new Chess(rec.before).get(bestU.slice(0, 2)).type;
-  return [strip, head,
-    h('p', { class: 'ask' }, `${rec.rating === 'blunder' ? 'A blunder' : rec.rating === 'mistake' ? 'A mistake' : 'An inaccuracy'}: winning chances fell from ${Math.round(rec.wb)}% to ${Math.round(rec.wa)}%. `, rec.spent != null && h('span', { class: 'wide' }, `It took ${Math.round(rec.spent)} seconds. `), h('b', {}, `Find a better move for ${rec.color === 'w' ? 'White' : 'Black'}`), h('span', { class: 'wide' }, ' on the board'), '. ', `The red arrow is ${rec.san}, the move from the game.`),
-    q.phase === 'checking' ? h('p', { class: 'verdict' }, `Checking ${S.branch[0].san}…`) : q.note ? h('p', { class: 'verdict' + (q.phase === 'wrong' ? ' lesson off' : '') }, q.note) : q.hint ? h('p', { class: 'verdict' }, q.hint > 1 ? `Move the ${R.NAME[piece]} on ${bestU.slice(0, 2)}.` : `Look for a ${R.NAME[piece]} move.`) : null,
+  // The question first, in big letters, beside what the move cost. The small line holds the details, or what the coach has to say about a try.
+  const you = v.subj === 'You', from = Math.round(rec.wb), to = Math.round(rec.wa);
+  return [strip,
+    h('div', { class: 'solve' }, h('div', { class: 'fell', role: 'img', 'aria-label': `${v.poss[0].toUpperCase() + v.poss.slice(1)} chances of winning fell from ${from}% to ${to}%` }, h('span', {}, 'Chances of winning'), h('div', {}, h('b', {}, from + '%'), h('i', {}, '→'), h('b', { class: 'to' }, to + '%'))),
+      h('h2', {}, h('span', {}, 'Solve: '), `what could ${you ? 'you' : v.subj} have done better?`)),
+    q.phase === 'checking' ? h('p', { class: 'verdict' }, `Checking ${S.branch[0].san}…`) : q.note ? h('p', { class: 'verdict' + (q.phase === 'wrong' ? ' lesson off' : '') }, q.note) : q.hint ? h('p', { class: 'verdict' }, q.hint > 1 ? `Move the ${R.NAME[piece]} on ${bestU.slice(0, 2)}.` : `Look for a ${R.NAME[piece]} move.`)
+      : h('p', { class: 'ask' }, `On move ${rec.no}, ${you ? 'you' : v.subj} played ${rec.san} `, mark(rec.rating), rec.spent != null && h('span', { class: 'wide' }, ` in ${Math.round(rec.spent)} seconds`), `, the red arrow. Play a better move for ${rec.color === 'w' ? 'White' : 'Black'} on the board.`),
     h('div', { class: 'acts' }, q.phase === 'wrong' ? btn('retry', 'Try again', () => { q.phase = 'ask'; q.note = ''; setBranch([]); }, 'main') : btn('hint', q.hint ? 'Another hint' : 'Hint', () => { q.hint++; q.note = ''; render(); }), btn('show', 'Show me', reveal), last ? null : btn('skip', 'Skip', () => startStop(S.stop + 1), 'quiet'))];
 }
 

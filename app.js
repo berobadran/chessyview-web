@@ -1,4 +1,5 @@
 import { Chess } from './vendor/chess.js';
+import { mv, figures, plain } from './figures.js';
 import { Chessground } from './vendor/chessground.js';
 import { Engine } from './engine.js';
 import { store, prefs } from './store.js';
@@ -19,10 +20,10 @@ function h(tag, props = {}, ...kids) {
   const e = document.createElement(tag);
   for (const [k, v] of Object.entries(props || {})) {
     if (v == null || v === false) continue;
-    if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (k === 'style') e.style.cssText = v; else e.setAttribute(k, v === true ? '' : v);
+    if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (k === 'style') e.style.cssText = v; else e.setAttribute(k, v === true ? '' : plain(v));
   }
   if (tag === 'button' && !props?.type) e.type = 'button';
-  e.append(...kids.flat(9).filter(k => k != null && k !== false));
+  kids = kids.flat(9).filter(k => k != null && k !== false); e.append(.../^(option|select|textarea)$/.test(tag) ? kids.map(plain) : kids.map(figures));
   return e;
 }
 const btn = (id, text, onclick, cls) => h('button', { id, onclick, class: cls }, text);
@@ -325,14 +326,14 @@ function mutter(r, game, signal) {
   const box = $('mutter'), still = matchMedia('(prefers-reduced-motion:reduce)').matches; let said = null, timer;
   const line = ({ i, e, again }) => {
     const m = game.moves[i], l = e.lines[0]; if (!m) return 'That’s the final position. Looking back over the game…';
-    const pv = R.play(m.before, l.pv.slice(0, 3)).map(x => x.san), at = `${m.no}${m.color === 'w' ? '.' : '…'} ${m.san}`, ev = R.evalText(l);
+    const pv = R.play(m.before, l.pv.slice(0, 3)).map(x => mv(x.san)), at = `${m.no}${m.color === 'w' ? '.' : '…'} ${mv(m.san)}`, ev = R.evalText(l);
     if (!pv.length) return `${at}…`;
     if (again) return `Going deeper on ${at}… ${pv.join(' ')} (${ev})`;
     return l.pv[0] === m.uci ? `${at}… yes, I’d play that. ${pv[1] ? `Then ${pv.slice(1).join(' ')} ` : ''}(${ev})` : `${at}… what about ${pv.join(' ')}? (${ev})`;
   };
   const type = (t, n) => {
     if (signal.aborted) return;
-    box.textContent = still ? t : t.slice(0, n);
+    box.replaceChildren(figures(still ? t : t.slice(0, n)));
     timer = !still && n < t.length ? setTimeout(type, 16, t, n + 1) : setTimeout(next, still ? 1500 : 450);
   };
   const next = () => { if (signal.aborted) return; if (r.last && r.last !== said) { said = r.last; type(line(said), 1); } else timer = setTimeout(next, 120); };
@@ -433,11 +434,11 @@ async function tryAnswer(m) {
   if (!e) { q.phase = 'ask'; S.branch = []; q.note = 'The engine couldn’t check that move. Try it again.'; return render(); }
   const wb = R.pov(R.winPct(best), rec.color), wa = R.pov(R.winPct(known || e.lines[0]), rec.color), loss = m.lan === best.pv[0] ? 0 : wb - wa;
   if (loss < 5) {
-    q.phase = 'done'; q.solved = m.lan === best.pv[0] ? `${m.san} is the engine’s top choice.` : `${m.san} works too. The engine’s first pick is ${R.san(rec.before, best.pv[0])}.`;
+    q.phase = 'done'; q.solved = m.lan === best.pv[0] ? `${mv(m.san)} is the engine’s top choice.` : `${mv(m.san)} works too. The engine’s first pick is ${mv(R.san(rec.before, best.pv[0]))}.`;
     S.seen.add(rec.ply); passed(rec, true); Sound.win($('board'));
   } else {
     q.phase = 'wrong';
-    q.note = m.lan === rec.uci ? 'That’s the move from the game.' : `${m.san} doesn’t solve it. ` + R.explain(rec.before, m.lan, rec.E, e, R.voice(rec.color, S.rev.side, S.rev)).why;
+    q.note = m.lan === rec.uci ? 'That’s the move from the game.' : `${mv(m.san)} doesn’t solve it. ` + R.explain(rec.before, m.lan, rec.E, e, R.voice(rec.color, S.rev.side, S.rev)).why;
   }
   render();
 }
@@ -448,7 +449,7 @@ function passed(rec, found) { if (isExample(S.rev)) return; const id = gameKey(S
 function lift() { if (narrow()) scrollTo(0, document.querySelector('.stage').parentNode.offsetTop + document.querySelector('.gamehead').offsetHeight); }
 
 const mark = r => h('span', { class: 'r r-' + r, title: R.RATINGS[r].label }, R.RATINGS[r].sym);
-const numbered = r => `${r.no}${r.color === 'w' ? '.' : '…'} ${r.san}`;
+const numbered = r => `${r.no}${r.color === 'w' ? '.' : '…'} ${mv(r.san)}`;
 function pvLine(label, fen, moves, ply) {
   const ms = R.play(fen, moves), shown = S.branch;
   return h('div', { class: 'line' }, h('span', {}, label), ms.map((m, i) => h('button', { id: `pv-${label.slice(0, 4)}-${i}`,
@@ -457,7 +458,7 @@ function pvLine(label, fen, moves, ply) {
 }
 function odds(rec) {
   const row = (l, v, c) => [h('span', {}, l), h('span', {}, h('i', { class: c, style: `width:${v}%` })), h('b', {}, Math.round(v) + '%')];
-  return h('div', { class: 'odds', role: 'group', 'aria-label': 'Winning chances' }, row('Before', rec.wb), row(`After ${rec.san}`, rec.wa, 'after'));
+  return h('div', { class: 'odds', role: 'group', 'aria-label': 'Winning chances' }, row('Before', rec.wb), row(`After ${mv(rec.san)}`, rec.wa, 'after'));
 }
 // The teacher's box: why the move was good or bad, what to do instead, and a way to the other moves with the same cause.
 function lesson(rec, brief) {
@@ -467,10 +468,10 @@ function lesson(rec, brief) {
   const why = kind.bad ? rec.why
     : rec.rating === 'book' ? `Known theory${S.rev.opening ? ' in the ' + S.rev.opening.slice(4) : ''}.${pt ? ` ${pt}.` : ''}`
     : rec.rating === 'forced' ? 'It was the only legal move, so there was nothing to choose.'
-    : rec.rating === 'good' ? `${pt ? pt + '.' : 'A solid move.'} It keeps the position healthy, though the engine slightly prefers ${R.san(rec.before, rec.E.lines[0].pv[0])}.` : R.praise(rec);
+    : rec.rating === 'good' ? `${pt ? pt + '.' : 'A solid move.'} It keeps the position healthy, though the engine slightly prefers ${mv(R.san(rec.before, rec.E.lines[0].pv[0]))}.` : R.praise(rec);
   const same = kind.bad ? S.rev.recs.filter(r => r.color === rec.color && r.theme === rec.theme).length : 0, theme = R.THEMES[rec.theme];
   return h('section', { class: 'lesson ' + (kind.bad ? 'off' : 'on'), 'aria-label': 'Coach' },
-    h('h3', {}, icon, h('span', {}, h('small', {}, brief ? `Coach on ${numbered(rec)}` : 'Coach'), kind.bad ? `Why ${rec.san} is ${name}` : rec.rating === 'forced' ? `${rec.san} was forced` : rec.rating === 'book' ? `Why ${rec.san} is played` : `Why ${rec.san} is ${rec.rating === 'great' ? 'a great move' : rec.rating === 'best' ? 'the best move' : 'a good move'}`)),
+    h('h3', {}, icon, h('span', {}, h('small', {}, brief ? `Coach on ${numbered(rec)}` : 'Coach'), kind.bad ? `Why ${mv(rec.san)} is ${name}` : rec.rating === 'forced' ? `${mv(rec.san)} was forced` : rec.rating === 'book' ? `Why ${mv(rec.san)} is played` : `Why ${mv(rec.san)} is ${rec.rating === 'great' ? 'a great move' : rec.rating === 'best' ? 'the best move' : 'a good move'}`)),
     h('p', { class: 'why' }, why),
     rec.better && h('p', { class: 'fix' }, h('b', {}, `${v.subj === 'You' ? 'Play this instead' : 'Better was'}: `), rec.better),
     kind.bad && !brief && h('p', { class: 'fix' }, h('b', {}, 'Remember: '), rec.tip || theme.tip),
@@ -510,7 +511,7 @@ function worstBox() {
     h('div', { class: 'line' }, out.moves.map((m, i) => h('button', { id: 'worst-m' + i, 'aria-current': i === w.step - 1 || null, onclick: () => worstStep(i + 1) }, (m.color === 'w' || !i ? m.before.split(' ')[5] + (m.color === 'w' ? '. ' : '… ') : '') + m.san))),
     end ? [h('p', { class: 'fix' }, h('b', {}, 'How we got here: '), out.how), h('p', { class: 'why' }, h('b', {}, 'Why it’s bad: '), out.why), rec.better && h('p', { class: 'fix' }, h('b', {}, 'What avoids it: '), rec.better)]
       : h('p', { class: 'why' }, out.notes[w.step - 1]),
-    h('div', { class: 'acts' }, end ? btn('worst-again', 'Play it again', () => worstStep(1, true)) : w.going ? btn('worst-pause', 'Pause', () => worstStep(w.step)) : btn('worst-go', 'Continue', () => worstStep(w.step + 1, true), 'main'), btn('worst-back', `Back to ${rec.san}`, back)));
+    h('div', { class: 'acts' }, end ? btn('worst-again', 'Play it again', () => worstStep(1, true)) : w.going ? btn('worst-pause', 'Pause', () => worstStep(w.step)) : btn('worst-go', 'Continue', () => worstStep(w.step + 1, true), 'main'), btn('worst-back', `Back to ${mv(rec.san)}`, back)));
 }
 function moment(rec) {
   if (S.worst?.rec === rec) return [worstBox()];
@@ -529,7 +530,7 @@ function guided() {
   if (away()) return [strip, lookingBack(S.quiz.phase === 'done' ? `Back to move ${curStop().no}` : 'Back to the question')];
   const rec = curStop(), q = S.quiz, v = R.voice(rec.color, S.rev.side, S.rev), bestU = rec.E.lines[0].pv[0], last = S.stop === stops.length - 1;
   const next = btn('next-stop', last ? 'Finish' : 'Next moment', () => startStop(S.stop + 1), 'main');
-  const head = h('h2', {}, `Move ${rec.no}: ${v.subj} played ${rec.san} `, mark(rec.rating));
+  const head = h('h2', {}, `Move ${rec.no}: ${v.subj} played ${mv(rec.san)} `, mark(rec.rating));
   if (q.phase === 'done') return [strip, head, q.solved && h('p', { class: 'verdict' }, q.solved), moment(rec), liveBox(), h('div', { class: 'acts stick' }, next, S.branch.length && !S.worst ? btn('back-pos', 'Back to the position', () => setBranch([])) : null), coach(rec)];
   const piece = new Chess(rec.before).get(bestU.slice(0, 2)).type;
   // The question first, in big letters, beside what the move cost. The small line holds the details, or what the coach has to say about a try.
@@ -537,8 +538,8 @@ function guided() {
   return [strip,
     h('div', { class: 'solve' }, h('div', { class: 'fell', role: 'img', 'aria-label': `${v.poss[0].toUpperCase() + v.poss.slice(1)} chances of winning fell from ${from}% to ${to}%` }, h('span', {}, 'Chances of winning'), h('div', {}, h('b', {}, from + '%'), h('i', {}, '→'), h('b', { class: 'to' }, to + '%'))),
       h('h2', {}, h('span', {}, 'Solve: '), `what could ${you ? 'you' : v.subj} have done better?`)),
-    q.phase === 'checking' ? h('p', { class: 'verdict' }, `Checking ${S.branch[0].san}…`) : q.note ? h('p', { class: 'verdict' + (q.phase === 'wrong' ? ' lesson off' : '') }, q.note) : q.hint ? h('p', { class: 'verdict' }, q.hint > 1 ? `Move the ${R.NAME[piece]} on ${bestU.slice(0, 2)}.` : `Look for a ${R.NAME[piece]} move.`)
-      : h('p', { class: 'ask' }, `On move ${rec.no}, ${you ? 'you' : v.subj} played ${rec.san} `, mark(rec.rating), rec.spent != null && h('span', { class: 'wide' }, ` in ${Math.round(rec.spent)} seconds`), `, the red arrow. Play a better move for ${rec.color === 'w' ? 'White' : 'Black'} on the board.`),
+    q.phase === 'checking' ? h('p', { class: 'verdict' }, `Checking ${mv(S.branch[0].san)}…`) : q.note ? h('p', { class: 'verdict' + (q.phase === 'wrong' ? ' lesson off' : '') }, q.note) : q.hint ? h('p', { class: 'verdict' }, q.hint > 1 ? `Move the ${R.NAME[piece]} on ${bestU.slice(0, 2)}.` : `Look for a ${R.NAME[piece]} move.`)
+      : h('p', { class: 'ask' }, `On move ${rec.no}, ${you ? 'you' : v.subj} played ${mv(rec.san)} `, mark(rec.rating), rec.spent != null && h('span', { class: 'wide' }, ` in ${Math.round(rec.spent)} seconds`), `, the red arrow. Play a better move for ${rec.color === 'w' ? 'White' : 'Black'} on the board.`),
     h('div', { class: 'acts' }, q.phase === 'wrong' ? btn('retry', 'Try again', () => { q.phase = 'ask'; q.note = ''; setBranch([]); }, 'main') : btn('hint', q.hint ? 'Another hint' : 'Hint', () => { q.hint++; q.note = ''; render(); }), btn('show', 'Show me', reveal), last ? null : btn('skip', 'Skip', () => startStop(S.stop + 1), 'quiet'))];
 }
 
@@ -604,7 +605,7 @@ function drillFor(rev) {
 function annotated() {
   const nag = { great: '$1', inaccuracy: '$6', mistake: '$2', blunder: '$4' }, { rev } = S;
   const head = (rev.pgn.match(/^\[.*\]$/gm) || []).join('\n');
-  const body = rev.recs.map((r, i) => `${r.color === 'w' ? r.no + '. ' : i === 0 || R.RATINGS[rev.recs[i - 1].rating].bad ? r.no + '... ' : ''}${r.san}${nag[r.rating] ? ' ' + nag[r.rating] : ''}${r.why ? ` { ${(r.why + ' ' + (r.better ? 'Better: ' + r.better : '')).trim()} }` : ''}`).join(' ');
+  const body = rev.recs.map((r, i) => `${r.color === 'w' ? r.no + '. ' : i === 0 || R.RATINGS[rev.recs[i - 1].rating].bad ? r.no + '... ' : ''}${r.san}${nag[r.rating] ? ' ' + nag[r.rating] : ''}${r.why ? ` { ${plain(r.why + ' ' + (r.better ? 'Better: ' + r.better : '')).trim()} }` : ''}`).join(' ');
   return `${head}\n\n${body} ${rev.result}`;
 }
 
@@ -614,7 +615,7 @@ function movesTab() {
   for (let i = 0; i < recs.length;) { const r = recs[i]; rows.push(h('span', {}, r.no + '.')); if (r.color === 'b') { rows.push(h('span', {}, '…'), cell(r)); i++; } else { rows.push(cell(r), recs[i + 1] ? cell(recs[i + 1]) : h('span')); i += 2; } }
   const r = recs[S.ply];
   return [h('div', { class: 'movelist' }, rows),
-    S.branch.length && !S.worst ? [h('h2', {}, 'Your own line'), h('p', {}, S.branch.map(m => m.san).join(' ')), h('div', { class: 'acts' }, btn('undo', 'Undo move', () => setBranch(S.branch.slice(0, -1))), btn('back-game', 'Back to the game', () => setBranch([])))]
+    S.branch.length && !S.worst ? [h('h2', {}, 'Your own line'), h('p', {}, S.branch.map(m => mv(m.san)).join(' ')), h('div', { class: 'acts' }, btn('undo', 'Undo move', () => setBranch(S.branch.slice(0, -1))), btn('back-game', 'Back to the game', () => setBranch([])))]
       : r ? [h('h2', {}, numbered(r) + ' ', h('span', { class: 'r r-' + r.rating }, R.RATINGS[r.rating].label)),
         about(r), coach(r)]
       : h('p', {}, 'Starting position. Use the arrow keys or the buttons to step through, or move a piece to try your own line.'),
@@ -624,7 +625,7 @@ const liveBox = () => S.branch.length && !S.worst ? h('div', { id: 'live' }) : n
 function liveLine() {
   const box = $('live'); if (!box) return;
   const e = S.live, fen = fenNow();
-  box.replaceChildren(...(S.liveError ? [h('p', { class: 'err' }, S.liveError)] : !e ? [h('p', {}, 'Stockfish is looking…')] : [h('p', {}, 'From this position:')].concat(e.lines.map(l => h('p', {}, h('b', {}, R.evalText(l) + ' '), R.play(fen, l.pv.slice(0, 6)).map(m => m.san).join(' '))))));
+  box.replaceChildren(...(S.liveError ? [h('p', { class: 'err' }, S.liveError)] : !e ? [h('p', {}, 'Stockfish is looking…')] : [h('p', {}, 'From this position:')].concat(e.lines.map(l => h('p', {}, h('b', {}, R.evalText(l) + ' '), R.play(fen, l.pv.slice(0, 6)).map(m => mv(m.san)).join(' '))))));
 }
 
 /* Claude, given only what the engine found */
@@ -638,8 +639,8 @@ function coach(rec) {
     st.busy = true; st.text = 'Thinking…'; render();
     const line = (l, f) => `${R.evalText(l)}: ${R.play(f, l.pv).map(m => m.san).join(' ')}`;
     const prompt = `You are a friendly chess coach talking to a club player about one moment in a finished game. Answer their question in under 130 words of plain text, no markdown, no headings. Every tactical claim must follow from the engine lines below; if they don’t settle something, say so. Don’t invent variations.\n\nPosition before the move (FEN): ${rec.before}\nMoves so far: ${S.rev.recs.slice(0, rec.ply).map(numbered).join(' ')}\nMove played: ${rec.san} by ${rec.color === 'w' ? 'White' : 'Black'} (rated ${R.RATINGS[rec.rating].label}; winning chances ${Math.round(rec.wb)}% to ${Math.round(rec.wa)}%)\nThe player you are talking to ${S.rev.side === 'wb' ? 'is reviewing both sides' : 'played ' + (S.rev.side === 'w' ? 'White' : 'Black')}\nStockfish lines before the move (evaluations are from White’s side):\n${rec.E.lines.map(l => line(l, rec.before)).join('\n')}\nStockfish lines after the move:\n${rec.A.lines.map(l => line(l, rec.after)).join('\n')}\n${rec.why ? 'App’s own note: ' + rec.why + ' ' + rec.better : ''}\n\nQuestion: ${question}`;
-    const show = t => { st.text = t; const a = $('coach-a'); if (S === me && a?.dataset.ply == rec.ply) a.textContent = t; };
-    try { show((await sample(prompt, { onText: ({ text }) => show(text) })).text); }
+    const show = t => { st.text = t; const a = $('coach-a'); if (S === me && a?.dataset.ply == rec.ply) a.replaceChildren(figures(t)); };
+    try { show((await sample(plain(prompt), { onText: ({ text }) => show(text) })).text); }
     catch (e) { show(e?.code === 'rate_limited' ? 'You’ve reached your Claude limit for now. Try again later.' : e?.code === 'not_granted' ? 'Claude isn’t allowed on this page, so this question wasn’t sent.' : 'Claude couldn’t answer just now. Try again in a moment.'); }
     st.busy = false;
   };

@@ -79,7 +79,7 @@ function next() {
   if (!queue.length) { box?.remove(); box = null; timer = 0; return; } if (document.querySelector('#arena,#clash')) { timer = setTimeout(next, 700); return; }
   const q = queue.shift(); if (!box) { box = document.createElement('div'); box.id = 'earned'; box.setAttribute('role', 'status'); document.body.append(box); }
   box.className = q.tier == null ? '' : 'badge t' + q.tier; box.replaceChildren(); const s = document.createElement('span'); s.textContent = q.text; if (q.p) { const e = document.createElement('b'); e.textContent = '+' + q.p; box.append(e); } box.append(s); box.style.animation = 'none'; box.offsetWidth; box.style.animation = '';
-  timer = setTimeout(next, q.tier == null ? 1500 : 2400);
+  timer = setTimeout(next, q.tier == null ? 1400 : 2200);
 }
 
 /* The page */

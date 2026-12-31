@@ -1,5 +1,6 @@
 // The Practice section: positions from the person's own games, a library of open puzzles, and bots to play against.
 import { Chess } from './vendor/chess.js';
+import { mv } from './figures.js';
 import { Chessground } from './vendor/chessground.js';
 import { listen, win } from './sound.js';
 import { strips } from './strips.js';
@@ -155,20 +156,20 @@ export function practiceSection({ $, h, btn, card, prefs, store, names, brushes,
         show('From your games', `${x.game}${x.date ? ', ' + x.date : ''}`,
           h('h2', {}, done ? me.slip ? 'This one will come back' : 'You found it' : me.phase === 'checking' ? 'Checking' : 'Find a better move', h('small', {}, ` ${total - queue.length > 0 ? `${queue.length} left` : ''}`)),
           h('div', { class: 'acts' }, done ? btn('pr-next', queue.length ? 'Next position' : 'Finish', next, 'main') : [h('button', { id: 'pr-hint', disabled: !ask || me.hint > 1, onclick: () => { me.hint++; me.slip = true; me.phase = 'ask'; me.note = me.hint > 1 ? `Move the ${piece} on ${from}.` : `Look for a ${piece} move.`; draw(); } }, me.hint ? 'Another hint' : 'Hint'), btn('pr-show', 'Show me', () => { me.slip = true; me.said = ''; end(); })]),
-          done ? [me.said && h('p', { class: 'verdict', role: 'status' }, me.said), coach('off', `Why ${rec.san} went wrong`, `Move ${rec.no}`, h('p', { class: 'why' }, rec.why), rec.better && h('p', { class: 'fix' }, h('b', {}, 'Play this instead: '), rec.better))]
+          done ? [me.said && h('p', { class: 'verdict', role: 'status' }, me.said), coach('off', `Why ${mv(rec.san)} went wrong`, `Move ${rec.no}`, h('p', { class: 'why' }, rec.why), rec.better && h('p', { class: 'fix' }, h('b', {}, 'Play this instead: '), rec.better))]
             : me.phase === 'wrong' ? coach('off', me.title, 'Coach', h('p', { class: 'why' }, me.note), h('p', { class: 'fix' }, 'Try something else.'))
-            : [me.note && h('p', { class: 'verdict', role: 'status' }, me.note), !me.note && h('p', {}, `You played ${rec.san} here, the red arrow. ${rec.color === 'w' ? 'White' : 'Black'} has something better.`)]);
+            : [me.note && h('p', { class: 'verdict', role: 'status' }, me.note), !me.note && h('p', {}, `You played ${mv(rec.san)} here, the red arrow. ${rec.color === 'w' ? 'White' : 'Black'} has something better.`)]);
       };
       const end = () => { quiet(); me.phase = 'done'; if (!me.kept) { me.kept = true; remember(x.id, !me.slip); if (!me.slip) right++; else if (!x.again) queue.push({ ...x, again: true }); } draw(); };
       me.move = async m => {
-        if (m.lan === best.pv[0]) { me.said = `${m.san} is the engine’s top choice.`; win($('pr-board')); return end(); }
-        if (m.lan === rec.uci) { me.slip = true; me.phase = 'wrong'; me.title = `${m.san} is the move from the game`; me.note = rec.why; return draw(); }
+        if (m.lan === best.pv[0]) { me.said = `${mv(m.san)} is the engine’s top choice.`; win($('pr-board')); return end(); }
+        if (m.lan === rec.uci) { me.slip = true; me.phase = 'wrong'; me.title = `${mv(m.san)} is the move from the game`; me.note = rec.why; return draw(); }
         me.tried = m; me.phase = 'checking'; draw();
         let A; try { A = await look(m.after); } catch (e) { if (D === me && me.phase === 'checking') { me.phase = 'ask'; me.note = 'The engine couldn’t check that move. Try it again.'; draw(); } return; }
         if (D !== me || me.phase !== 'checking') return;
         const loss = R.pov(R.winPct(best), rec.color) - R.pov(R.winPct(A.lines[0]), rec.color);
-        if (loss < 5) { me.said = `${m.san} works. The engine’s first pick is ${R.san(rec.before, best.pv[0])}.`; win($('pr-board')); return end(); }
-        me.slip = true; me.phase = 'wrong'; me.title = `${m.san} doesn’t solve it`; me.note = R.explain(rec.before, m.lan, rec.E, A, R.voice(rec.color, rec.color)).why; draw();
+        if (loss < 5) { me.said = `${mv(m.san)} works. The engine’s first pick is ${mv(R.san(rec.before, best.pv[0]))}.`; win($('pr-board')); return end(); }
+        me.slip = true; me.phase = 'wrong'; me.title = `${mv(m.san)} doesn’t solve it`; me.note = R.explain(rec.before, m.lan, rec.E, A, R.voice(rec.color, rec.color)).why; draw();
       };
       open(me); draw();
     };
@@ -220,10 +221,10 @@ export function practiceSection({ $, h, btn, card, prefs, store, names, brushes,
         show(name, guided ? 'Take your time' : `Your level ${level}${streak > 1 ? `, ${streak} in a row` : ''}`,
           h('h2', {}, done ? me.slip ? 'Here’s how it goes' : 'Solved' : `${side} to move`, h('small', {}, done ? guided ? '' : ` level ${me.delta >= 0 ? '+' : '−'}${Math.abs(me.delta)}` : turns.length > 1 && n ? ` ${n} of ${turns.length} found` : ` rated ${p.rating}`)),
           h('div', { class: 'acts' }, done ? btn('pr-next', guided ? 'Another puzzle' : 'Next puzzle', next, 'main') : me.wrong ? btn('pr-retry', 'Try again', () => { quiet(); me.wrong = null; me.why = ''; draw(); }, 'main') : h('button', { id: 'pr-hint', disabled: !mine || me.hint > (guided ? 2 : 0), onclick: () => { me.hint++; if (guided) me.tips[me.hint] ||= nudge(me.fen(), { pv: [ms[me.at].lan], ...(ms.at(-1).san.endsWith('#') ? { mate: color === 'w' ? 1 : -1 } : {}) }, me.hint, used); else { me.slip = true; settle(0); } draw(); } }, me.hint && guided ? 'Closer hint' : 'Hint'), done ? btn('pr-replay', 'Watch it again', () => { me.at = 1; me.phase = 'shown'; draw(); run(); }) : btn('pr-show', 'Show me', () => { quiet(); me.slip = true; settle(0); me.wrong = null; me.phase = 'shown'; draw(); run(); })),
-          me.wrong ? coach('off', `${me.wrong.san} isn’t it`, 'Coach', h('p', { class: 'why' }, me.why || 'Looking at what happens next.'))
-            : done ? coach('on', `Why ${ms[1].san} works`, 'Coach', h('p', { class: 'why' }, story()), guided && [h('p', { class: 'fix' }, h('b', {}, 'The idea: '), LESSONS[p.themes[0]][0]), h('p', { class: 'fix' }, h('b', {}, 'When it fails: '), LESSONS[p.themes[0]][1]), me.others?.slice(0, 1).map(x => h('p', { class: 'fix' }, h('b', {}, `Why not ${x.san}? `), x.why))], !(guided && me.others?.length) && h('p', { class: 'fix' }, h('b', {}, 'Remember: '), THEMES[p.themes[0]][1]), h('p', { class: 'fix' }, h('a', { href: 'https://lichess.org/training/' + p.id, target: '_blank', rel: 'noopener' }, 'See this puzzle on Lichess')))
-            : me.phase === 'shown' ? h('p', {}, 'Watch the board.') : me.at > 1 ? h('p', { class: 'verdict', role: 'status' }, `Yes, ${ms[me.at - 2]?.san ?? ''}. ${side === 'White' ? 'Black' : 'White'} answered ${ms[me.at - 1].san}. What now?`)
-            : h('p', {}, me.at ? `${side === 'White' ? 'Black' : 'White'} just played ${ms[0].san}. Find the best answer.` : 'Your opponent is moving.'),
+          me.wrong ? coach('off', `${mv(me.wrong.san)} isn’t it`, 'Coach', h('p', { class: 'why' }, me.why || 'Looking at what happens next.'))
+            : done ? coach('on', `Why ${mv(ms[1].san)} works`, 'Coach', h('p', { class: 'why' }, story()), guided && [h('p', { class: 'fix' }, h('b', {}, 'The idea: '), LESSONS[p.themes[0]][0]), h('p', { class: 'fix' }, h('b', {}, 'When it fails: '), LESSONS[p.themes[0]][1]), me.others?.slice(0, 1).map(x => h('p', { class: 'fix' }, h('b', {}, `Why not ${mv(x.san)}? `), x.why))], !(guided && me.others?.length) && h('p', { class: 'fix' }, h('b', {}, 'Remember: '), THEMES[p.themes[0]][1]), h('p', { class: 'fix' }, h('a', { href: 'https://lichess.org/training/' + p.id, target: '_blank', rel: 'noopener' }, 'See this puzzle on Lichess')))
+            : me.phase === 'shown' ? h('p', {}, 'Watch the board.') : me.at > 1 ? h('p', { class: 'verdict', role: 'status' }, `Yes, ${mv(ms[me.at - 2]?.san ?? '')}. ${side === 'White' ? 'Black' : 'White'} answered ${mv(ms[me.at - 1].san)}. What now?`)
+            : h('p', {}, me.at ? `${side === 'White' ? 'Black' : 'White'} just played ${mv(ms[0].san)}. Find the best answer.` : 'Your opponent is moving.'),
           guided && mine && me.at && !me.wrong && guiding(),
           me.at > 1 && !me.wrong && h('div', { class: 'line played' }, ms.slice(0, me.at).map((m, i) => h('button', { disabled: true, 'aria-current': i === me.at - 1 || null }, m.san))));
       };
@@ -235,7 +236,7 @@ export function practiceSection({ $, h, btn, card, prefs, store, names, brushes,
         try { const E = await look(f, { depth: 14, ms: 1500 }); me.others = []; for (const m of take) { const A = await look(m.after, { depth: 14, ms: 1500 }); if (D !== me) return; if (R.pov(R.winPct(E.lines[0]), color) - R.pov(R.winPct(A.lines[0]), color) < 10) continue; me.others.push({ san: m.san, why: R.explain(f, m.lan, E, A, R.voice(color, color), used).why }); if (me.phase === 'done') draw(); } } catch { /* the lesson stands without them */ }
       };
       const story = () => {
-        const end = ms.at(-1), g = R.gist(ms[1].before, ms.slice(1).map(m => m.lan), color, end.san.endsWith('#') ? Math.ceil(turns.length) : 0), rest = ms.slice(1).map(m => m.san).join(' ');
+        const end = ms.at(-1), g = R.gist(ms[1].before, ms.slice(1).map(m => m.lan), color, end.san.endsWith('#') ? Math.ceil(turns.length) : 0), rest = ms.slice(1).map(m => mv(m.san)).join(' ');
         return `${g}.${ms.length > 2 ? ` The whole line is ${rest}.` : ''}`;
       };
       const over = () => { me.phase = 'done'; settle(me.slip ? 0 : 1); draw(); if (guided) compare(); };
@@ -290,7 +291,7 @@ export function practiceSection({ $, h, btn, card, prefs, store, names, brushes,
         h('div', { class: 'acts' }, sans.length > 1 ? btn('pr-review', 'Review this game', () => review(me.end.pgn, side), 'main') : null, btn('pr-undo', me.quit ? 'Keep playing' : 'Take back', undoEnd), btn('pr-again', 'Play again', () => play(b, other, []))), h('p', {}, ending() + (sans.length > 1 ? ' The review shows where the game turned.' : '')), strip);
       else show(b.name, cap(strength(b)), h('h2', {}, mine() ? c.inCheck() ? 'You’re in check' : 'Your move' : `${b.name} is thinking`),
         h('div', { class: 'acts' }, h('button', { id: 'pr-undo', disabled: !mine() || h2.length < 2, onclick: () => { quiet(); c.undo(); c.undo(); me.best = null; me.word = ''; me.tips = []; saveGame(); draw(); guide(); } }, 'Take back'), h('button', { id: 'pr-tip', disabled: !mine() || (coached() ? me.tips.length > 2 || me.busy : !!me.best), onclick: tip }, coached() && me.tips.length ? 'Closer hint' : 'Hint'), me.sure ? btn('pr-quit', 'Yes, resign', () => { quiet(); me.quit = true; finish(); draw(); }, 'main') : btn('pr-quit', 'Resign', () => { me.sure = true; draw(); }, 'quiet')),
-        me.error ? h('p', { class: 'err' }, me.error) : coachBox() || h('p', {}, h2.length ? `${last.color === side ? 'You' : b.name} played ${last.san}.` : `You have ${side === 'w' ? 'White' : 'Black'}. Your game is saved if you leave.`), strip, coachSwitch(() => { me.word = ''; me.tips = []; draw(); guide(); }));
+        me.error ? h('p', { class: 'err' }, me.error) : coachBox() || h('p', {}, h2.length ? `${last.color === side ? 'You' : b.name} played ${mv(last.san)}.` : `You have ${side === 'w' ? 'White' : 'Black'}. Your game is saved if you leave.`), strip, coachSwitch(() => { me.word = ''; me.tips = []; draw(); guide(); }));
       if (strip) strip.scrollLeft = strip.scrollWidth;
     };
     // A finished game can go on: the last move of yours comes back, or the resignation does, and the result is taken off the list.
@@ -305,7 +306,7 @@ export function practiceSection({ $, h, btn, card, prefs, store, names, brushes,
     // What to think about on this move, chosen from the position alone.
     const guide = () => {
       if (!coached() || me.end || !mine()) return;
-      const f = c.fen(), last = c.history({ verbose: true }).at(-1); if (me.note?.f !== f) { const n = notice(f, used, me.note?.k); me.note = { f, k: n.k, text: n.text, did: last && `${b.name} played ${last.san}. ${sentence(R.quickPoint(last, c.history({ verbose: true }).at(-2)), last.san)}` }; me.tips = []; }
+      const f = c.fen(), last = c.history({ verbose: true }).at(-1); if (me.note?.f !== f) { const n = notice(f, used, me.note?.k); me.note = { f, k: n.k, text: n.text, did: last && `${b.name} played ${mv(last.san)}. ${sentence(R.quickPoint(last, c.history({ verbose: true }).at(-2)), last.san)}` }; me.tips = []; }
       draw(); best().then(e => { const l = e.lines[0]; if (D === me && c.fen() === f && !me.big && R.pov(R.winPct(l), side) - (me.was ?? 50) >= 15) { me.big = f; draw(); } }).catch(() => {});
     };
     const sentence = (t, san) => t.startsWith(san + ' ') ? 'It ' + t.slice(san.length + 1) : t;
@@ -320,8 +321,8 @@ export function practiceSection({ $, h, btn, card, prefs, store, names, brushes,
         me.word.san = m.san; draw();
       } catch { me.word = ''; } return D === me && c.fen() === f;
     };
-    const coachBox = () => !coached() || me.end ? null : mine() ? coach(me.word?.bad ? 'off' : 'on', me.word?.bad ? `${me.word.san}: ${me.word.t.toLowerCase().replace('i’d', 'I’d')}` : 'What to think about', 'Coach', me.word && h('p', { class: 'why' }, me.word.bad ? `${me.word.why} Press Take back if you want to try another move.` : `${me.word.san}: ${me.word.t}`), !me.tips.length && me.note?.did && h('p', { class: 'fix' }, me.note.did), me.note && h('p', { class: me.word ? 'fix' : 'why' }, me.big === c.fen() ? word(new Map(), 'big', ['Slow down here. Something good is waiting for you in this position.', 'Take your time on this move. There is a real chance here.', 'This is a moment to look deeper than usual.'], c.fen()) + ' ' : '', me.note.text), me.tips.map(t => h('p', { class: 'fix' }, h('b', {}, 'Hint: '), t)))
-      : me.word ? coach(me.word.bad ? 'off' : 'on', `${me.word.san}: ${me.word.t}`, 'Coach', me.word.why && h('p', { class: 'why' }, me.word.why)) : null;
+    const coachBox = () => !coached() || me.end ? null : mine() ? coach(me.word?.bad ? 'off' : 'on', me.word?.bad ? `${mv(me.word.san)}: ${me.word.t.toLowerCase().replace('i’d', 'I’d')}` : 'What to think about', 'Coach', me.word && h('p', { class: 'why' }, me.word.bad ? `${me.word.why} Press Take back if you want to try another move.` : `${mv(me.word.san)}: ${me.word.t}`), !me.tips.length && me.note?.did && h('p', { class: 'fix' }, me.note.did), me.note && h('p', { class: me.word ? 'fix' : 'why' }, me.big === c.fen() ? word(new Map(), 'big', ['Slow down here. Something good is waiting for you in this position.', 'Take your time on this move. There is a real chance here.', 'This is a moment to look deeper than usual.'], c.fen()) + ' ' : '', me.note.text), me.tips.map(t => h('p', { class: 'fix' }, h('b', {}, 'Hint: '), t)))
+      : me.word ? coach(me.word.bad ? 'off' : 'on', `${mv(me.word.san)}: ${me.word.t}`, 'Coach', me.word.why && h('p', { class: 'why' }, me.word.why)) : null;
     const tip = async () => { if (coached()) { me.busy = true; const f = c.fen(); try { const e = await best(); if (D === me && c.fen() === f) me.tips.push(nudge(f, e.lines[0], me.tips.length + 1, used)); } catch { /* moved on */ } me.busy = false; if (D === me) draw(); return; } const f = c.fen(); try { const e = await look(f); if (D === me && c.fen() === f) { me.best = e.lines[0].pv[0]; draw(); } } catch { /* moved on */ } };
     const answer = async () => {
       const f = c.fen(), t = performance.now(), ab = abort ||= new AbortController(); me.error = '';

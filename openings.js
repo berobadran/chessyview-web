@@ -1,6 +1,7 @@
 // The Openings section: a list of main lines by color and character, and a board to watch or practice each one.
 import { earn } from './deeds.js';
 import { Chess } from './vendor/chess.js';
+import { mv } from './figures.js';
 import { Chessground } from './vendor/chessground.js';
 import { listen, win } from './sound.js';
 import { strips } from './strips.js';
@@ -54,7 +55,7 @@ export function openingsSection({ $, h, btn, card, prefs, names, brushes, visibl
     clearTimeout(timer); Object.assign(D, { mode, at: 0, slips: new Set(), said: null, note: '', hint: 0, saved: false });
     draw(); if (mode === 'practice') reply();
   }
-  const isMine = i => D.turns.includes(i), num = i => `${(i >> 1) + 1}${i % 2 ? '…' : '.'} ${D.ms[i].san}`;
+  const isMine = i => D.turns.includes(i), num = i => `${(i >> 1) + 1}${i % 2 ? '…' : '.'} ${mv(D.ms[i].san)}`;
   const why = i => whyMove(D.l, D.ms, i);
   // In practice the other side answers by itself after a short pause.
   function reply() {
@@ -67,7 +68,7 @@ export function openingsSection({ $, h, btn, card, prefs, names, brushes, visibl
     if (m.san === want.san) { D.said = D.at; D.at++; D.note = ''; D.hint = 0; draw(); return reply(); }
     D.slips.add(D.at);
     const known = book[m.after.split(' ').slice(0, 2).join(' ')];
-    D.note = known ? `${m.san} is played too (${known.slice(4)}), but this line goes another way. Try again.` : `${m.san} leaves the main line. Try again, or ask for a hint.`;
+    D.note = known ? `${mv(m.san)} is played too (${known.slice(4)}), but this line goes another way. Try again.` : `${mv(m.san)} leaves the main line. Try again, or ask for a hint.`;
     draw();
   }
   function board() {
@@ -90,7 +91,7 @@ export function openingsSection({ $, h, btn, card, prefs, names, brushes, visibl
     const strip = h('div', { class: 'line played' }, ms.slice(0, shown).map((m, i) => h('button', { id: 'dl-' + i, 'aria-current': i === at - 1 || null, disabled: mode !== 'watch', onclick: () => { D.at = i + 1; draw(); } }, (i % 2 ? '' : i / 2 + 1 + '. ') + m.san)));
     const panel = [];
     if (mode === 'watch') {
-      panel.push(at ? coach(isMine(at - 1) ? `Why you play ${ms[at - 1].san}` : `${l.color === 'w' ? 'Black' : 'White'} plays ${ms[at - 1].san}`, num(at - 1), h('p', { class: 'why' }, why(at - 1)), end && h('p', { class: 'fix' }, h('b', {}, 'What comes next: '), l.plan))
+      panel.push(at ? coach(isMine(at - 1) ? `Why you play ${mv(ms[at - 1].san)}` : `${l.color === 'w' ? 'Black' : 'White'} plays ${mv(ms[at - 1].san)}`, num(at - 1), h('p', { class: 'why' }, why(at - 1)), end && h('p', { class: 'fix' }, h('b', {}, 'What comes next: '), l.plan))
         : coach(l.name, 'Coach', h('p', { class: 'why' }, l.about), h('p', { class: 'fix' }, h('b', {}, 'Your plan: '), l.plan), h('p', { class: 'fix' }, btn('d-guide', 'Full guide with mistakes and famous games', () => guide(l.id), 'link'))));
       panel.push(h('div', { class: 'acts' }, btn('d-prev', 'Back', () => { D.at = Math.max(0, D.at - 1); draw(); }), end ? btn('d-try', 'Now play it yourself', () => begin('practice'), 'main') : btn('d-next', at ? 'Next move' : 'Start', () => { D.at++; draw(); }, 'main')), strip);
     } else if (end) {
@@ -102,8 +103,8 @@ export function openingsSection({ $, h, btn, card, prefs, names, brushes, visibl
       const k = D.turns.indexOf(at), go = isMine(at);
       panel.push(h('h2', {}, go ? 'Your move' : 'Your opponent is thinking', h('small', {}, ` ${D.turns.filter(i => i < at).length} of ${D.turns.length} played`)));
       if (D.note) panel.push(h('p', { class: 'verdict', role: 'status' }, D.note));
-      else if (go && D.hint) panel.push(h('p', { class: 'verdict', role: 'status' }, D.hint > 1 ? `It’s ${ms[at].san}.` : 'Move the marked piece.'));
-      if (D.said != null) panel.push(coach(`Yes, ${ms[D.said].san}`, num(D.said), h('p', { class: 'why' }, why(D.said)), go && at - 1 > D.said && h('p', { class: 'fix' }, h('b', {}, `${l.color === 'w' ? 'Black' : 'White'} answered ${ms[at - 1].san}. `), why(at - 1))));
+      else if (go && D.hint) panel.push(h('p', { class: 'verdict', role: 'status' }, D.hint > 1 ? `It’s ${mv(ms[at].san)}.` : 'Move the marked piece.'));
+      if (D.said != null) panel.push(coach(`Yes, ${mv(ms[D.said].san)}`, num(D.said), h('p', { class: 'why' }, why(D.said)), go && at - 1 > D.said && h('p', { class: 'fix' }, h('b', {}, `${l.color === 'w' ? 'Black' : 'White'} answered ${mv(ms[at - 1].san)}. `), why(at - 1))));
       else if (k === 0) panel.push(h('p', {}, 'Play the line from memory. The other side answers by itself.'));
       const help = () => { D.slips.add(D.at); D.note = ''; D.hint = Math.min(2, D.hint + 1); draw(); };
       panel.push(h('div', { class: 'acts' }, h('button', { id: 'd-hint', disabled: !go || D.hint > 1, onclick: help }, D.hint ? 'Show the move' : 'Hint'), btn('d-restart', 'Start over', () => begin('practice'), 'quiet')), strip);

@@ -1,6 +1,7 @@
 // Turns engine lines into move ratings, accuracy and plain-language explanations.
 // Pure functions: no DOM and no engine calls.
 import { Chess } from './vendor/chess.js';
+import { mv } from './figures.js';
 import { pick, quiet, standing, purpose, question, outlook, plant } from './coach.js';
 
 export const VAL = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
@@ -109,15 +110,15 @@ function idea(fen, line, color) {
   if (!m) return null;
   const c = new Chess(fen), after = new Chess(m.after), foe = other(color);
   const mate = line.mate != null && (line.mate > 0) === (color === 'w');
-  if (m.san.endsWith('#')) return { text: `${m.san} is checkmate`, kind: 'mate' };
-  if (mate) return { text: `${m.san} forces mate in ${Math.abs(line.mate)}`, kind: 'mate' };
+  if (m.san.endsWith('#')) return { text: `${mv(m.san)} is checkmate`, kind: 'mate' };
+  if (mate) return { text: `${mv(m.san)} forces mate in ${Math.abs(line.mate)}`, kind: 'mate' };
   const gain = swing(fen, line.pv, color), f = fork(m);
   if (gain >= 1) {
-    if (m.captured && !c.attackers(m.to, foe).length) return { text: `${m.san} takes the undefended ${NAME[m.captured]} on ${m.to}`, kind: 'win', gain };
-    if (f) return { text: `${m.san} forks ${f}, winning ${amount(gain)}`, kind: 'win', gain };
-    return { text: `${m.san} wins ${amount(gain)} by force`, kind: 'win', gain };
+    if (m.captured && !c.attackers(m.to, foe).length) return { text: `${mv(m.san)} takes the undefended ${NAME[m.captured]} on ${m.to}`, kind: 'win', gain };
+    if (f) return { text: `${mv(m.san)} forks ${f}, winning ${amount(gain)}`, kind: 'win', gain };
+    return { text: `${mv(m.san)} wins ${amount(gain)} by force`, kind: 'win', gain };
   }
-  const say = (...t) => ({ text: `${m.san} ${pick(new Map(), 'idea', t, m.after)}`, kind: 'quiet', gain }), T = foe === 'w' ? 'White' : 'Black';
+  const say = (...t) => ({ text: `${mv(m.san)} ${pick(new Map(), 'idea', t, m.after)}`, kind: 'quiet', gain }), T = foe === 'w' ? 'White' : 'Black';
   if (sacrifice(m)) return say(pov(winPct(line), color) < 45 ? `gives up the ${NAME[m.piece]}, but every other move is worse` : `offers the ${NAME[m.piece]}, because taking it costs more than it’s worth`);
   if (m.captured) return say(m.captured === 'p' ? after.attackers(m.to, foe).length ? `offers a trade of pawns on ${m.to}. ${T} can take back, and nobody is ahead` : `collects the pawn on ${m.to}, and the balance holds` : `takes the ${NAME[m.captured]} on ${m.to} on good terms`);
   if (m.isKingsideCastle() || m.isQueensideCastle()) return say('gets the king to safety and brings a rook into play', `tucks the king away on ${m.to} and wakes up the rook in one move`, 'does two jobs at once: the king leaves the center before it opens, and the rook comes toward it');
@@ -158,42 +159,42 @@ export function explain(fen, played, E, A, who, used = new Map()) {
     why = after.isStalemate() ? say('stale', `This is stalemate: ${F} has no legal move, so the game ends in a draw.`, `${F} isn’t in check and can’t move anything. That is stalemate, and the game is drawn.`) : 'This leaves too little material for either side to give mate, so the game is drawn.';
   } else if (forFoe(reply) && !forFoe(best) && r) {
     theme = 'mate'; const n = Math.abs(reply.mate), k = after.findPiece({ type: 'k', color })[0];
-    why = r.san.endsWith('#') ? say('mate1', `This allows ${r.san}, which is checkmate.`, `It overlooks mate in one: ${r.san} ends the game.`, `${Poss} king on ${k} has no way out after ${r.san}. That is checkmate.`)
-      : say('mateN', `This allows a forced mate in ${n}, starting with ${r.san}.`, `${Poss} king on ${k} can’t be saved after this. ${r.san} begins a mate in ${n}.`, `${F} now has ${r.san}, and every defense ends in mate within ${n} moves.`, `The king is the problem: ${r.san} starts an attack that mates in ${n}, whatever ${me} ${V('play', 'plays')}.`);
+    why = r.san.endsWith('#') ? say('mate1', `This allows ${mv(r.san)}, which is checkmate.`, `It overlooks mate in one: ${mv(r.san)} ends the game.`, `${Poss} king on ${k} has no way out after ${mv(r.san)}. That is checkmate.`)
+      : say('mateN', `This allows a forced mate in ${n}, starting with ${mv(r.san)}.`, `${Poss} king on ${k} can’t be saved after this. ${mv(r.san)} begins a mate in ${n}.`, `${F} now has ${mv(r.san)}, and every defense ends in mate within ${n} moves.`, `The king is the problem: ${mv(r.san)} starts an attack that mates in ${n}, whatever ${me} ${V('play', 'plays')}.`);
   } else if (forMe(best) && !forMe(reply)) {
-    theme = 'missmate'; const n = Math.abs(best.mate), b = bestMove.san;
+    theme = 'missmate'; const n = Math.abs(best.mate), b = mv(bestMove.san);
     why = n === 1 ? say('miss1', `There was checkmate on the spot with ${b}.`, `${b} would have ended the game right here.`, `${F}’s king was one move from mate. ${b} was all it took.`)
-      : say('missN', `There was a forced mate in ${n} here, and this move lets the king off the hook.`, `${b} started a forced mate in ${n}. After ${m.san} the king gets away.`, `${F}’s king was trapped: ${b} mates in ${n} against any defense. This move gives it room to breathe.`, `The win was already there, with mate in ${n} beginning with ${b}. Now the game goes on.`);
+      : say('missN', `There was a forced mate in ${n} here, and this move lets the king off the hook.`, `${b} started a forced mate in ${n}. After ${mv(m.san)} the king gets away.`, `${F}’s king was trapped: ${b} mates in ${n} against any defense. This move gives it room to breathe.`, `The win was already there, with mate in ${n} beginning with ${b}. Now the game goes on.`);
   } else if (lost >= 1 && r) {
     theme = 'tactic';
     const f = fork(r), cost = amount(lost), end = rs[Math.min(rs.length, 5) - 1];
     if (r.captured && r.to === m.to) {
       const alone = !after.attackers(m.to, color).length, w = NAME[m.promotion || m.piece], t = NAME[r.piece];
       theme = 'hanging';
-      why = alone ? say('alone', `The ${w} on ${m.to} has no defender, so ${r.san} simply takes it.`, `Nothing protects the ${w} on ${m.to}, and ${F}’s ${t} can reach it. ${r.san} wins it for free.`, `It puts the ${w} on ${m.to}, a square only ${F} controls. ${r.san} picks it up.`, `The ${w} on ${m.to} has nothing backing it up. ${F} takes it with ${r.san} and gives nothing back.`)
-        : say('guarded', `The ${w} on ${m.to} can be taken: after ${r.san}, ${me} ${V('lose', 'loses')} ${cost}.`, `The ${w} on ${m.to} has a defender, but that isn’t enough. ${r.san} starts an exchange that costs ${cost}.`, `Count the captures on ${m.to}: ${F} begins with ${r.san} and comes out ahead by ${cost}.`, `${F} is happy to trade on ${m.to}. When the captures that start with ${r.san} are over, ${me} ${V('are', 'is')} down ${cost}.`);
+      why = alone ? say('alone', `The ${w} on ${m.to} has no defender, so ${mv(r.san)} simply takes it.`, `Nothing protects the ${w} on ${m.to}, and ${F}’s ${t} can reach it. ${mv(r.san)} wins it for free.`, `It puts the ${w} on ${m.to}, a square only ${F} controls. ${mv(r.san)} picks it up.`, `The ${w} on ${m.to} has nothing backing it up. ${F} takes it with ${mv(r.san)} and gives nothing back.`)
+        : say('guarded', `The ${w} on ${m.to} can be taken: after ${mv(r.san)}, ${me} ${V('lose', 'loses')} ${cost}.`, `The ${w} on ${m.to} has a defender, but that isn’t enough. ${mv(r.san)} starts an exchange that costs ${cost}.`, `Count the captures on ${m.to}: ${F} begins with ${mv(r.san)} and comes out ahead by ${cost}.`, `${F} is happy to trade on ${m.to}. When the captures that start with ${mv(r.san)} are over, ${me} ${V('are', 'is')} down ${cost}.`);
     } else if (r.captured && r.captured !== 'p') {
       const w = NAME[r.captured], was = before.attackers(r.to, foe).length > 0, guard = before.attackers(r.to, color).includes(m.from);
       theme = 'hanging';
-      why = guard && !after.attackers(r.to, color).includes(m.to) ? say('unguard', `The ${NAME[m.piece]} was guarding the ${w} on ${r.to}. Once it moves, ${r.san} wins ${cost}.`, `The ${NAME[m.piece]} on ${m.from} had a job, protecting the ${w} on ${r.to}. It leaves, and ${r.san} collects ${cost}.`, `The ${w} on ${r.to} needed that ${NAME[m.piece]}. Without it, ${r.san} takes and ${me} ${V('lose', 'loses')} ${cost}.`)
-        : was ? say('ignored', `${Poss} ${w} on ${r.to} was already under attack and this move doesn’t deal with it. ${r.san} wins ${cost}.`, `There was a threat on the board: the ${w} on ${r.to} was attacked. It stays where it is, and ${r.san} wins ${cost}.`, `The ${w} on ${r.to} needed help first. ${m.san} looks elsewhere, so ${F} plays ${r.san} and wins ${cost}.`, `${F} was already aiming at the ${w} on ${r.to}. After ${m.san} nothing stops ${r.san}, which wins ${cost}.`)
-        : say('opened', `This opens the way to ${poss} ${w} on ${r.to}: ${r.san} wins ${cost}.`, `It exposes the ${w} on ${r.to}. That piece was out of reach a move ago, and now ${r.san} wins ${cost}.`, `A line opens up toward the ${w} on ${r.to}, and ${F} uses it at once with ${r.san}, winning ${cost}.`);
-    } else if (f) why = say('fork', `It allows ${r.san}, a fork that hits ${f}. The cost is ${cost}.`, `${r.san} attacks ${f} together, and only one of them can be saved. That costs ${cost}.`, `One ${NAME[r.piece]} takes on two pieces: from ${r.to} it hits ${f}. ${cap(me)} ${V('lose', 'loses')} ${cost}.`, `The ${r.to} square is the weak spot. ${r.san} lands there and forks ${f}, winning ${cost}.`);
-    else if (r.captured && lost <= 1) why = say('pawn', `It gives up the pawn on ${r.to} to ${r.san} without enough in return.`, `The pawn on ${r.to} falls to ${r.san}, and ${me} ${V('get', 'gets')} nothing for it.`, `It forgets the pawn on ${r.to}. ${F} takes it with ${r.san} and is simply a pawn better.`, `${r.san} wins the pawn on ${r.to}, and it doesn’t come back.`);
-    else why = say('line', `It runs into ${r.san}, and the line that follows costs ${cost}.`, `${r.san} is hard to meet. A few moves later, by ${end.san}, ${me} ${V('have', 'has')} lost ${cost}.`, `${F} replies ${r.san}, and there is no way to hold everything. That costs ${cost}.`, `The trouble starts with ${r.san}. Follow it to ${end.san} and it has cost ${cost}.`);
+      why = guard && !after.attackers(r.to, color).includes(m.to) ? say('unguard', `The ${NAME[m.piece]} was guarding the ${w} on ${r.to}. Once it moves, ${mv(r.san)} wins ${cost}.`, `The ${NAME[m.piece]} on ${m.from} had a job, protecting the ${w} on ${r.to}. It leaves, and ${mv(r.san)} collects ${cost}.`, `The ${w} on ${r.to} needed that ${NAME[m.piece]}. Without it, ${mv(r.san)} takes and ${me} ${V('lose', 'loses')} ${cost}.`)
+        : was ? say('ignored', `${Poss} ${w} on ${r.to} was already under attack and this move doesn’t deal with it. ${mv(r.san)} wins ${cost}.`, `There was a threat on the board: the ${w} on ${r.to} was attacked. It stays where it is, and ${mv(r.san)} wins ${cost}.`, `The ${w} on ${r.to} needed help first. ${mv(m.san)} looks elsewhere, so ${F} plays ${mv(r.san)} and wins ${cost}.`, `${F} was already aiming at the ${w} on ${r.to}. After ${mv(m.san)} nothing stops ${mv(r.san)}, which wins ${cost}.`)
+        : say('opened', `This opens the way to ${poss} ${w} on ${r.to}: ${mv(r.san)} wins ${cost}.`, `It exposes the ${w} on ${r.to}. That piece was out of reach a move ago, and now ${mv(r.san)} wins ${cost}.`, `A line opens up toward the ${w} on ${r.to}, and ${F} uses it at once with ${mv(r.san)}, winning ${cost}.`);
+    } else if (f) why = say('fork', `It allows ${mv(r.san)}, a fork that hits ${f}. The cost is ${cost}.`, `${mv(r.san)} attacks ${f} together, and only one of them can be saved. That costs ${cost}.`, `One ${NAME[r.piece]} takes on two pieces: from ${r.to} it hits ${f}. ${cap(me)} ${V('lose', 'loses')} ${cost}.`, `The ${r.to} square is the weak spot. ${mv(r.san)} lands there and forks ${f}, winning ${cost}.`);
+    else if (r.captured && lost <= 1) why = say('pawn', `It gives up the pawn on ${r.to} to ${mv(r.san)} without enough in return.`, `The pawn on ${r.to} falls to ${mv(r.san)}, and ${me} ${V('get', 'gets')} nothing for it.`, `It forgets the pawn on ${r.to}. ${F} takes it with ${mv(r.san)} and is simply a pawn better.`, `${mv(r.san)} wins the pawn on ${r.to}, and it doesn’t come back.`);
+    else why = say('line', `It runs into ${mv(r.san)}, and the line that follows costs ${cost}.`, `${mv(r.san)} is hard to meet. A few moves later, by ${mv(end.san)}, ${me} ${V('have', 'has')} lost ${cost}.`, `${F} replies ${mv(r.san)}, and there is no way to hold everything. That costs ${cost}.`, `The trouble starts with ${mv(r.san)}. Follow it to ${mv(end.san)} and it has cost ${cost}.`);
   } else if (good?.kind === 'win' && good.gain - Math.max(0, -lost) >= 1) {
-    theme = 'missed'; const b = bestMove.san, g = amount(good.gain);
-    const drop = pov(winPct(best), color) - pov(winPct(reply), color), next = rs.slice(0, 3).map(x => x.san);
-    why = m.captured && r && drop >= 25 ? say('greedybad', `${m.san} takes something, but ${F} answers ${next[0]}${next[2] ? `, and after ${next[1]} ${next[2]}` : ''} ${me} ${V('are', 'is')} in serious trouble. ${b} was the right move.`, `Look at the reply first: ${next.join(' ')} leaves ${F} clearly better. ${b} avoids all of that.`)
-      : m.captured ? say('greedy', `Taking on ${m.to} is tempting, but ${b} was stronger.`, `${m.san} wins something, but ${b} would have won more.`, `Before taking on ${m.to}, look for a bigger prize. Here it was ${b}.`)
-      : say('missed', `There was a chance to win ${g} here, and this move passes it up.`, `${F} had left something loose. ${b} would have won ${g}.`, `${m.san} is too slow, because ${b} was winning ${g} right away.`, `The moment was there to take ${g} with ${b}. After ${m.san} ${F} gets time to fix it.`);
+    theme = 'missed'; const b = mv(bestMove.san), g = amount(good.gain);
+    const drop = pov(winPct(best), color) - pov(winPct(reply), color), next = rs.slice(0, 3).map(x => mv(x.san));
+    why = m.captured && r && drop >= 25 ? say('greedybad', `${mv(m.san)} takes something, but ${F} answers ${next[0]}${next[2] ? `, and after ${next[1]} ${next[2]}` : ''} ${me} ${V('are', 'is')} in serious trouble. ${b} was the right move.`, `Look at the reply first: ${next.join(' ')} leaves ${F} clearly better. ${b} avoids all of that.`)
+      : m.captured ? say('greedy', `Taking on ${m.to} is tempting, but ${b} was stronger.`, `${mv(m.san)} wins something, but ${b} would have won more.`, `Before taking on ${m.to}, look for a bigger prize. Here it was ${b}.`)
+      : say('missed', `There was a chance to win ${g} here, and this move passes it up.`, `${F} had left something loose. ${b} would have won ${g}.`, `${mv(m.san)} is too slow, because ${b} was winning ${g} right away.`, `The moment was there to take ${g} with ${b}. After ${mv(m.san)} ${F} gets time to fix it.`);
   } else if (r && sacrifice(r)) {
     theme = 'tactic'; const w = NAME[r.piece];
-    why = say('sac', `It allows ${r.san}. The ${w} can be taken, but the attack that follows is worth more than the piece.`, `${F} can give up the ${w} with ${r.san}, and taking it only makes things worse.`, `It lets ${F} strike with ${r.san}. The ${w} looks free, but what comes after costs more than it’s worth.`);
+    why = say('sac', `It allows ${mv(r.san)}. The ${w} can be taken, but the attack that follows is worth more than the piece.`, `${F} can give up the ${w} with ${mv(r.san)}, and taking it only makes things worse.`, `It lets ${F} strike with ${mv(r.san)}. The ${w} looks free, but what comes after costs more than it’s worth.`);
   } else if (r && !r.captured && safe(r) && targets(r).length > 1) {
     const t = targets(r), a = `${NAME[t[0].type]} on ${t[0].square}`, b = `${NAME[t[1].type]} on ${t[1].square}`;
     theme = 'tactic';
-    why = say('double', `It allows ${r.san}, which hits the ${a} and the ${b} at the same time.`, `${r.san} asks two questions at once: can you save the ${a}, and can you save the ${b}? There is only one move to answer both.`, `${F}’s ${NAME[r.piece]} gets to ${r.to}, where it attacks both the ${a} and the ${b}.`);
+    why = say('double', `It allows ${mv(r.san)}, which hits the ${a} and the ${b} at the same time.`, `${mv(r.san)} asks two questions at once: can you save the ${a}, and can you save the ${b}? There is only one move to answer both.`, `${F}’s ${NAME[r.piece]} gets to ${r.to}, where it attacks both the ${a} and the ${b}.`);
   } else {
     const n = +fen.split(' ')[5], home = color === 'w' ? '1' : '8', rights = s => (s.split(' ')[2].match(color === 'w' ? /[KQ]/g : /[kq]/g) || []).length;
     const k = before.findPiece({ type: 'k', color })[0], near = k && Math.abs(k.charCodeAt(0) - m.from.charCodeAt(0)) <= 1 && Math.abs(+k[1] - +m.from[1]) <= 2;
@@ -201,7 +202,7 @@ export function explain(fen, played, E, A, who, used = new Map()) {
     const queens = before.board().flat().filter(p => p?.type === 'q').length === 2;
     const q = quiet({ used, fen, m, bm: bestMove?.lan === m.lan ? null : bestMove, r, rs, wb: pov(winPct(best), color), wa: pov(winPct(reply), color), who, targets, safe });
     const few = ['no', 'one', 'two', 'three', 'four'][asleep]; let first = '';
-    if (m.piece === 'k' && rights(fen) && !m.isKingsideCastle() && !m.isQueensideCastle() && n < 25) { theme = 'king'; first = say('kingmove', 'Moving the king gives up the right to castle for good.', `The king can’t castle any more once it has moved, so it has to look after itself on ${m.to}.`, `With ${m.san} castling is off the table, and the rooks stay disconnected for longer.`); }
+    if (m.piece === 'k' && rights(fen) && !m.isKingsideCastle() && !m.isQueensideCastle() && n < 25) { theme = 'king'; first = say('kingmove', 'Moving the king gives up the right to castle for good.', `The king can’t castle any more once it has moved, so it has to look after itself on ${m.to}.`, `With ${mv(m.san)} castling is off the table, and the rooks stay disconnected for longer.`); }
     else if (m.piece === 'p' && near && queens && n > 5) { theme = 'king'; first = say('shield', `Pushing the ${m.from[0]}-pawn loosens the cover around ${poss} king.`, `That pawn was part of the wall in front of ${poss} king on ${k}.`, `The ${m.from[0]}-pawn did more good at home, next to the king on ${k}.`); }
     else if (n <= 12 && asleep >= 2 && (m.piece === 'q' || m.piece === 'p' || m.from[1] !== home)) { theme = 'opening'; first = m.piece === 'q' ? say('earlyqueen', `The queen comes out while ${few} of ${poss} knights and bishops are still at home.`, `It is early for the queen. ${few} knights and bishops haven’t moved yet, and they should come first.`)
       : say('slow', `It spends a move without developing, while ${few} of ${poss} knights and bishops are still at home.`, `${cap(few)} of ${poss} knights and bishops are waiting on the back row, and this doesn’t bring any of them out.`, `Development comes first here: ${few} knights and bishops still haven’t moved.`); }
@@ -233,13 +234,13 @@ export function outcome(rec, line, who, foe) {
   for (const p of [...lost]) if (won.includes(p)) { lost.splice(lost.indexOf(p), 1); won.splice(won.indexOf(p), 1); }  // even trades say nothing
   const names = l => { const by = [...'qrbnp'].filter(p => l.includes(p)).map(p => { const n = l.filter(x => x === p).length; return n > 1 ? `${['two', 'three', 'four'][n - 2] || n} ${NAME[p]}s` : 'a ' + NAME[p]; }); return by.length > 1 ? by.slice(0, -1).join(', ') + ' and ' + by.at(-1) : by[0]; };
   const verb = (a, b) => You === 'You' ? a : b;
-  const how = `${cap(foe.poss)} strongest answer to ${rec.san} is ${moves[0].san}. ` + (last.san.endsWith('#') ? moves.length === 1 ? 'It ends the game on the spot.' : `Every reply after that is met, and the game ends on move ${last.before.split(' ')[5]}.`
-    : lost.length && won.length ? `By the end of this line, counting ${rec.san} itself, ${you} ${verb('have', 'has')} lost ${names(lost)} and won ${names(won)}.` : lost.length ? `By the end of this line ${you} ${verb('have', 'has')} lost ${names(lost)} and won nothing back.`
-    : won.length ? `By the end of this line ${you} ${verb('have', 'has')} won ${names(won)}, but it doesn’t make up for the position.` : `The pieces come off evenly, so look at how they stand after ${last.san}.`);
+  const how = `${cap(foe.poss)} strongest answer to ${mv(rec.san)} is ${mv(moves[0].san)}. ` + (last.san.endsWith('#') ? moves.length === 1 ? 'It ends the game on the spot.' : `Every reply after that is met, and the game ends on move ${last.before.split(' ')[5]}.`
+    : lost.length && won.length ? `By the end of this line, counting ${mv(rec.san)} itself, ${you} ${verb('have', 'has')} lost ${names(lost)} and won ${names(won)}.` : lost.length ? `By the end of this line ${you} ${verb('have', 'has')} lost ${names(lost)} and won nothing back.`
+    : won.length ? `By the end of this line ${you} ${verb('have', 'has')} won ${names(won)}, but it doesn’t make up for the position.` : `The pieces come off evenly, so look at how they stand after ${mv(last.san)}.`);
   const forced = line.mate != null && (line.mate > 0) !== (color === 'w'), bad = [], before = pov(winPct(rec.E.lines[0]), color), now = pov(winPct(line), color);
-  if (last.san.endsWith('#')) bad.push(`${last.san} is checkmate, so the game is over`);
+  if (last.san.endsWith('#')) bad.push(`${mv(last.san)} is checkmate, so the game is over`);
   else if (forced) bad.push(`checkmate can no longer be stopped`);
-  if (net <= -1 && !last.san.endsWith('#')) bad.push(`${you} ${are} ${amount(-net)} worse off than before ${rec.san}`);
+  if (net <= -1 && !last.san.endsWith('#')) bad.push(`${you} ${are} ${amount(-net)} worse off than before ${mv(rec.san)}`);
   if (!last.san.endsWith('#')) {
     const loose = c.board().flat().filter(p => p && p.color === color && !'kp'.includes(p.type) && c.attackers(p.square, other(color)).length && !c.attackers(p.square, color).length)[0];
     const king = c.findPiece({ type: 'k', color })[0], home = color === 'w' ? '1' : '8', queens = c.board().flat().filter(p => p?.type === 'q').length === 2, n = +last.after.split(' ')[5];
@@ -256,7 +257,7 @@ export function outcome(rec, line, who, foe) {
 
 // One move on its own, without an engine line behind it: captures are only named, never judged.
 export function quickPoint(m, prev) {
-  if (m.captured) return prev?.captured && prev.to === m.to ? `${m.san} takes back on ${m.to}.` : `${m.san} takes the ${NAME[m.captured]} on ${m.to}.`;
+  if (m.captured) return prev?.captured && prev.to === m.to ? `${mv(m.san)} takes back on ${m.to}.` : `${mv(m.san)} takes the ${NAME[m.captured]} on ${m.to}.`;
   return (idea(m.before, { cp: 0, pv: [m.lan] }, m.color)?.text || m.san) + '.';
 }
 // The point of a line that is known to be good. mate: how many moves it takes, if it ends in one.

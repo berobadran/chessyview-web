@@ -1,5 +1,6 @@
 // The coach's guide to one opening: the idea, the moves, the mistakes people make, and famous games to play through.
 import { Chess } from './vendor/chess.js';
+import { mv } from './figures.js';
 import * as R from './review.js';
 import { pick } from './coach.js';
 import { earn } from './deeds.js';
@@ -29,7 +30,7 @@ export function openGuide({ h, btn, open, board, show, coach, arrow, quiet, curr
     board(m ? m.after : ms[0].before, { last: m?.lan, flip });
     page(m ? `Move ${at} of ${ms.length}` : 'The moves', [btn('gd-prev', 'Back', () => { at = Math.max(0, at - 1); draw(); }), end ? btn('gd-next', 'Common mistakes', () => go('slips'), 'main') : btn('gd-next', at ? 'Next move' : 'Start', () => { at++; draw(); }, 'main')],
       !m ? coach('on', 'Step by step', 'Coach', h('p', { class: 'why' }, `We’ll go through ${ms.length} moves together. For each one, ask yourself what it does before you read on.`))
-        : coach('on', mine ? `Why you play ${m.san}` : `${NAME[m.color]} plays ${m.san}`, num(at - 1, m.san), h('p', { class: 'why' }, why(l, ms, at - 1)), slipAt(at - 1), end && h('p', { class: 'fix' }, h('b', {}, 'What comes next: '), l.plan)),
+        : coach('on', mine ? `Why you play ${mv(m.san)}` : `${NAME[m.color]} plays ${mv(m.san)}`, num(at - 1, m.san), h('p', { class: 'why' }, why(l, ms, at - 1)), slipAt(at - 1), end && h('p', { class: 'fix' }, h('b', {}, 'What comes next: '), l.plan)),
       strip(ms, at, i => { at = i + 1; draw(); }));
   }
   // A mistake that belongs to this moment, as a pointer to the next part.
@@ -39,13 +40,13 @@ export function openGuide({ h, btn, open, board, show, coach, arrow, quiet, curr
     const x = d.mis[k], fen = ms[x.i].before, E = parse(x.E), A = parse(x.A), side = fen.split(' ')[1], bad = new Chess(fen).move({ from: x.m.slice(0, 2), to: x.m.slice(2, 4), promotion: x.m[4] }), mine = side === l.color, who = mine ? you : them;
     x.said ||= R.explain(fen, x.m, E, A, who, used); const line = R.play(bad.after, A.lines[0].pv).slice(0, 6), shown = step ? line[step - 1] : bad;
     board(shown.after, { last: shown.lan, flip, shapes: step ? [] : [arrow(x.m, 'bad')] });
-    const wb = Math.round(R.pov(R.winPct(E.lines[0]), side)), wa = Math.round(R.pov(R.winPct(A.lines[0]), side)), s = bad.san;
+    const wb = Math.round(R.pov(R.winPct(E.lines[0]), side)), wa = Math.round(R.pov(R.winPct(A.lines[0]), side)), s = mv(bad.san);
     page(`Mistake ${k + 1} of ${d.mis.length}`, [step < line.length ? btn('gd-play', step ? 'Next move' : mine ? 'See what happens' : 'How to punish it', () => { step++; draw(); }, step ? 'main' : '') : btn('gd-again', 'Back to the mistake', () => { step = 0; draw(); }),
       k < d.mis.length - 1 ? btn('gd-next', 'Next mistake', () => { k++; step = 0; draw(); }, step ? '' : 'main') : btn('gd-next', d.games.length ? 'Famous games' : 'Play it yourself', () => d.games.length ? go('games') : practise(l.id), step ? '' : 'main')],
       step ? coach(mine ? 'off' : 'on', `${num(x.i + step, shown.san)}`, `After ${s}`, h('p', { class: 'why' }, R.quickPoint(shown, step > 1 ? line[step - 2] : bad)))
-        : coach(mine ? 'off' : 'on', mine ? `Why not ${s}` : `If ${NAME[side]} plays ${s}`, `Move ${(x.i >> 1) + 1}, instead of ${ms[x.i].san}`,
+        : coach(mine ? 'off' : 'on', mine ? `Why not ${s}` : `If ${NAME[side]} plays ${s}`, `Move ${(x.i >> 1) + 1}, instead of ${mv(ms[x.i].san)}`,
           h('p', { class: 'why' }, x.n ? say(used, 'share', s + x.i, `A very human move: ${share(x)}.`, `You’ll see this one often. In real games ${share(x)}.`, `Plenty of people fall for it, and ${share(x)}.`) : say(used, 'tempt', s + x.i, 'It looks natural, and that is what makes it dangerous.', 'Tempting, but the position doesn’t allow it.', 'Many people would play it without thinking. Here is why it fails.'), ' ', x.said.why),
-          h('p', { class: 'fix' }, h('b', {}, mine ? 'Play this instead: ' : `${NAME[side]} should play: `), x.said.better || `${ms[x.i].san}.`), h('p', { class: 'fix' }, h('b', {}, mine ? 'What it costs you: ' : 'What you gain: '), mine ? `your winning chances drop from ${wb}% to ${wa}%.` : `your winning chances go from ${100 - wb}% to ${100 - wa}%.`)));
+          h('p', { class: 'fix' }, h('b', {}, mine ? 'Play this instead: ' : `${NAME[side]} should play: `), x.said.better || `${mv(ms[x.i].san)}.`), h('p', { class: 'fix' }, h('b', {}, mine ? 'What it costs you: ' : 'What you gain: '), mine ? `your winning chances drop from ${wb}% to ${wa}%.` : `your winning chances go from ${100 - wb}% to ${100 - wa}%.`)));
   }
   const loaded = new Map();
   function games() {
@@ -55,9 +56,9 @@ export function openGuide({ h, btn, open, board, show, coach, arrow, quiet, curr
     const names = { w: { subj: g.w.split(' ').at(-1), poss: g.w.split(' ').at(-1) + '’s' }, b: { subj: g.b.split(' ').at(-1), poss: g.b.split(' ').at(-1) + '’s' } };
     let box;
     if (!m) box = coach('on', `${g.w} vs ${g.b}`, [g.ev, g.y].filter(Boolean).join(', '), h('p', { class: 'why' }, g.about), h('p', { class: 'fix' }, h('b', {}, `${res} `), `after ${Math.ceil(gm.length / 2)} moves. ${g.keys.length ? `I’ll stop you at ${g.keys.length === 1 ? 'the moment' : `the ${g.keys.length} moments`} that decided it.` : ''}`));
-    else if (key?.k === 'x') { key.said ||= R.explain(m.before, m.lan, parse(key.E), parse(key.A), names[m.color], used); box = coach('off', say(used, 'slip', m.after, `${m.san} is where it slips`, `A mistake: ${m.san}`, `${m.san} gives it away`), `${num(at - 1, m.san)}, ${names[m.color].subj}`, h('p', { class: 'why' }, key.said.why), h('p', { class: 'fix' }, h('b', {}, 'Better was: '), key.said.better)); }
-    else if (key) box = coach('on', say(used, 'great', m.after, `${m.san} is the key move`, `Look at ${m.san}`, `Remember ${m.san}`), `${num(at - 1, m.san)}, ${names[m.color].subj}`, h('p', { class: 'why' }, `${R.gist(m.before, key.E[2].split(' '), m.color, key.E[0] === 'm' ? Math.abs(key.E[1]) : 0)}. `, say(used, 'only', m.after, 'Every other move is clearly weaker.', 'Nothing else works nearly as well.', 'It is the only move that keeps the advantage.')));
-    else box = coach('on', `${names[m.color].subj} plays ${m.san}`, num(at - 1, m.san), h('p', { class: 'why' }, at <= left ? why(l, ms, at - 1) : R.quickPoint(m, gm[at - 2])), at - 1 === left && h('p', { class: 'fix' }, `Here the game leaves the line you’re learning${left < ms.length ? `, which goes ${ms[left].san}` : ''}.`));
+    else if (key?.k === 'x') { key.said ||= R.explain(m.before, m.lan, parse(key.E), parse(key.A), names[m.color], used); box = coach('off', say(used, 'slip', m.after, `${mv(m.san)} is where it slips`, `A mistake: ${mv(m.san)}`, `${mv(m.san)} gives it away`), `${num(at - 1, m.san)}, ${names[m.color].subj}`, h('p', { class: 'why' }, key.said.why), h('p', { class: 'fix' }, h('b', {}, 'Better was: '), key.said.better)); }
+    else if (key) box = coach('on', say(used, 'great', m.after, `${mv(m.san)} is the key move`, `Look at ${mv(m.san)}`, `Remember ${mv(m.san)}`), `${num(at - 1, m.san)}, ${names[m.color].subj}`, h('p', { class: 'why' }, `${R.gist(m.before, key.E[2].split(' '), m.color, key.E[0] === 'm' ? Math.abs(key.E[1]) : 0)}. `, say(used, 'only', m.after, 'Every other move is clearly weaker.', 'Nothing else works nearly as well.', 'It is the only move that keeps the advantage.')));
+    else box = coach('on', `${names[m.color].subj} plays ${mv(m.san)}`, num(at - 1, m.san), h('p', { class: 'why' }, at <= left ? why(l, ms, at - 1) : R.quickPoint(m, gm[at - 2])), at - 1 === left && h('p', { class: 'fix' }, `Here the game leaves the line you’re learning${left < ms.length ? `, which goes ${mv(ms[left].san)}` : ''}.`));
     page(`Game ${k + 1} of ${d.games.length}`, [btn('gd-prev', 'Back', () => { at = Math.max(0, at - 1); draw(); }), end ? k < d.games.length - 1 ? btn('gd-next', 'Next game', () => { k++; at = 0; draw(); }, 'main') : btn('gd-next', 'Play it yourself', () => practise(l.id), 'main') : btn('gd-next', at ? 'Next move' : 'Start', () => { at++; draw(); }, 'main'), nextKey ? btn('gd-key', 'Key moment', () => { at = nextKey.i + 1; draw(); }) : !end && btn('gd-key', 'To the end', () => { at = gm.length; draw(); })],
       box, end && h('p', { class: 'verdict' }, `${res}.${m.san.endsWith('#') ? ' Checkmate.' : ''}`), strip(gm, at, i => { at = i + 1; draw(); }));
   }

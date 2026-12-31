@@ -3,18 +3,19 @@ import { step, begin, finished, rival, CAST, A, G, f as S, SIZE, STAGE, VIEW, HZ
 import { man as paintMan, pixels, posing, warm, gem, portrait, uri, TITLE, DENSE } from './fighters.js';
 import { drawStage, drawAir, stage, TALL, FLOOR } from './stages.js';
 import { fightSound } from './sound.js';
+import { carve, carved, keys as keycaps, surfaces } from './stone.js';
 
 const P = 256, BTN = [['hp', HP, 'High', 'punch'], ['hk', HK, 'High', 'kick'], ['bl', BL, 'Block', ''], ['lp', LP, 'Low', 'punch'], ['lk', LK, 'Low', 'kick']], SHORT = { [HP]: 'HP', [LP]: 'LP', [HK]: 'HK', [LK]: 'LK' };
 export const PIECE = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' };
-const ARROW = { D: 90, U: -90, F: 0, B: 180 }, icon = a => `<svg viewBox="0 0 24 24" aria-hidden="true"><path transform="rotate(${a} 12 12)" d="M4 9.500h8V5l8 7-8 7v-4.500H4z"/></svg>`;
+const icon = a => `<svg viewBox="0 0 24 24" aria-hidden="true"><path transform="rotate(${a} 12 12)" d="M4 9.500h8V5l8 7-8 7v-4.500H4z"/></svg>`;
 const KEYBOARD = { ArrowLeft: L, ArrowRight: R, ArrowUp: U, ArrowDown: D, KeyA: L, KeyD: R, KeyW: U, KeyS: D, KeyU: HP, KeyO: HK, KeyK: BL, KeyJ: LP, KeyL: LK };
 const WORDS = { D: 'down', F: 'toward them', B: 'away from them', U: 'up' }, BUTTON = { [HP]: 'high punch', [LP]: 'low punch', [HK]: 'high kick', [LK]: 'low kick' };
 
 // The special moves of a fighter, as arrows. dir says which way they are facing.
-export function moveList(h, who, dir = 1) {
-  return h('ul', { class: 'combos' }, CAST[who].specials.map(m => { const k = h('span', { class: 'keys', role: 'img', 'aria-label': [...m.q].map(c => WORDS[c]).join(', ') + ', ' + BUTTON[m.b] }); k.innerHTML = [...m.q].map(c => icon(c === 'F' || c === 'B' ? (dir > 0 ? ARROW[c] : 180 - ARROW[c]) : ARROW[c])).join('') + `<b>${SHORT[m.b]}</b>`; return h('li', {}, h('span', {}, m.n), k); }));
+export function moveList(h, who, dir = 1, px = 1.5) {
+  const side = c => (c === 'F' || c === 'B' ? ((c === 'F') === dir > 0 ? 'R' : 'L') : c);
+  return h('ul', { class: 'combos' }, CAST[who].specials.map(m => h('li', {}, carved(h, 'span', m.n, 14, 'bone', px), h('span', { class: 'keys', role: 'img', 'aria-label': [...m.q].map(c => WORDS[c]).join(', ') + ', ' + BUTTON[m.b] }, keycaps([...m.q].map(side).join(''), SHORT[m.b], px)))));
 }
-const face = (h, who) => { const e = h('span', { class: 'face', 'aria-hidden': 'true' }); e.innerHTML = portrait(CAST[who].id); return e; };
 
 /* What flies and flashes */
 const hash = n => { n = Math.imul(n ^ n >>> 15, 2246822519); return ((n ^ n >>> 13) >>> 0) / 4294967296; };
@@ -39,11 +40,11 @@ function shot(x, id, i, t, alt) {
 
 /* One visit to the arena.
    me: which fighter is yours, 0 for the attacker. who, names, types: a list for both. link: the shared fight from duet.js, or null to play against the computer. */
-export function arena({ h, btn, me, who, names, types, white = 0, stageNo, link = null, direct = () => true, relayed = () => {}, buzz = () => {}, title, won = () => {}, closed = () => {}, text, level = .35, once = false }) {
+export function arena({ h, btn, me, who, names, types, white = 0, stageNo, link = null, direct = () => true, relayed = () => {}, buzz = () => {}, title, won = () => {}, closed = () => {}, text, level = .35, once = false, exit = null }) {
   document.querySelector('#arena')?.remove();
   const alt = [0, who[0] === who[1] ? 1 : 0], ids = who.map(w => CAST[w].id), box = h('div', { id: 'arena', role: 'dialog', 'aria-label': 'The arena', 'data-part': 'meet' }), view = h('canvas', { role: 'img', 'aria-label': 'The fight' }), low = document.createElement('canvas'); low.width = VIEW * DENSE; low.height = TALL * DENSE;
   const x = low.getContext('2d'), X = view.getContext('2d'), snap = v => Math.round(v * DENSE) / DENSE; let gone = false, raf = 0, last = 0, spare = 0, frames = 0, local = null, cpu = null, told = false, stalled = 0, sent = 0, quitting = 0, quit = false, ended = 0;
-  let art = false; const load = () => Promise.all([...ids.map((id, k) => warm(id, alt[k])), stage(stageNo).ready]).then(() => { if (!gone) { art = true; say2(); draw(); } }, () => { if (!gone) setTimeout(load, 2500); });
+  let art = false, seen; const loaded = new Promise(r => { seen = r; }), load = () => Promise.all([...ids.map((id, k) => warm(id, alt[k])), stage(stageNo).ready]).then(() => { if (!gone) { art = true; seen(); say2(); draw(); } }, () => { if (!gone) setTimeout(load, 2500); });
   const faces = ids.map(id => { const i = new Image(); i.src = uri(portrait(id, 96)).slice(5, -2); return i; });
 
   /* The controls. A thumb can slide from one direction or button to the next without lifting. */
@@ -122,31 +123,33 @@ export function arena({ h, btn, me, who, names, types, white = 0, stageNo, link 
   }
   const lag = [FULL, FULL];
   function hud(s, k, F) {
-    X.save(); X.scale(k, k); X.textBaseline = 'middle'; X.lineJoin = 'round'; const font = (n, w = 700) => { X.font = `${w} ${n}px Lexend, Inter, sans-serif`; }, say = (t, a, b, n, c = '#fff', al = 'left', e = 3) => { font(n); X.textAlign = al; X.lineWidth = e; X.strokeStyle = 'rgba(8,6,20,.85)'; X.strokeText(t, a, b); X.fillStyle = c; X.fillText(t, a, b); };
+    X.save(); X.scale(k, k); X.imageSmoothingEnabled = false;
+    const say = (t, a, b, n, c = 'bone', al = 'left') => { const p = carve(t, Math.round(n * DENSE), c), w = p.width / DENSE, l = p.height / DENSE; X.drawImage(p, al === 'center' ? a - w / 2 : al === 'right' ? a - w : a, b - l / 2, w, l); };
+    const framed = (a, b, w, l) => { for (const [c, g] of [['#0c0a0e', 3.4], ['#6f6250', 2.7], ['#d9caa0', 2], ['#8d7a58', 1.34], ['#0c0a0e', .67]]) { X.fillStyle = c; X.fillRect(a - g, b - g, w + g * 2, l + g * 2); } };
     for (const i of [0, 1]) {
-      const hp = s[i * SIZE + S.HP], w = 112, a = i ? VIEW - 8 - 26 - 3 - w : 37; lag[i] += (hp - lag[i]) * (hp > lag[i] ? 1 : .06); X.fillStyle = 'rgba(8,6,20,.85)'; X.fillRect(a - 1.5, 8.500, w + 3, 13); const part = (v, c) => { const z = w * v / FULL; X.fillStyle = c; X.fillRect(i ? a : a + w - z, 10, z, 10); }; X.fillStyle = '#3a1020'; X.fillRect(a, 10, w, 10); part(lag[i], '#ffd9a0'); part(hp, hp > 50 ? '#54d08a' : hp > 22 ? '#f0b43c' : '#ee5148'); X.fillStyle = 'rgba(255,255,255,.28)'; const z = w * hp / FULL; X.fillRect(i ? a : a + w - z, 10, z, 3);
-      const fx = i ? VIEW - 34 : 8; X.fillStyle = 'rgba(8,6,20,.85)'; X.fillRect(fx - 1.500, 6.500, 29, 29); if (faces[i].complete && faces[i].naturalWidth) X.drawImage(faces[i], fx, 8, 26, 26); say(`${names[i]}${types ? ', ' + PIECE[types[i]] : ''}`, i ? VIEW - 38 : 38, 28.500, 7.500, i === me ? '#ffe27a' : '#fff', i ? 'right' : 'left', 2.500);
+      const hp = s[i * SIZE + S.HP], w = 112, a = i ? VIEW - 8 - 26 - 3 - w : 37; lag[i] += (hp - lag[i]) * (hp > lag[i] ? 1 : .06); framed(a, 10, w, 10); const part = (v, c) => { const z = w * v / FULL; X.fillStyle = c; X.fillRect(i ? a : a + w - z, 10, z, 10); }; X.fillStyle = '#3a1020'; X.fillRect(a, 10, w, 10); part(lag[i], '#ffd9a0'); part(hp, hp > 50 ? '#54d08a' : hp > 22 ? '#f0b43c' : '#ee5148'); X.fillStyle = 'rgba(255,255,255,.28)'; const z = w * hp / FULL; X.fillRect(i ? a : a + w - z, 10, z, 3);
+      const fx = i ? VIEW - 34 : 8; framed(fx, 8, 26, 26); if (faces[i].complete && faces[i].naturalWidth) X.drawImage(faces[i], fx, 8, 26, 26); say(`${names[i]}${types ? ', ' + PIECE[types[i]] : ''}`, i ? VIEW - 38 : 38, 30, 8.7, i === me ? 'gold' : 'bone', i ? 'right' : 'left');
     }
-    const left = Math.ceil(s[G.TIME] / HZ); say(String(left), VIEW / 2, 16, 15, left < 10 ? '#ff8a78' : '#fff', 'center');
+    const left = Math.ceil(s[G.TIME] / HZ); say(String(left), VIEW / 2, 17, 18, left < 10 ? 'blood' : 'bone', 'center');
     if (box.dataset.part !== 'fight') return X.restore();
-    for (const n of numbers) say('-' + n.n, n.x - cam, n.y - (40 - n.t) * .4, 9, '#ffe27a', 'center', 2.500);
-    if (F < INTRO) { const t = F < 55; say(t ? 'Get ready' : 'Fight!', VIEW / 2, 86, t ? 22 : 30 + Math.max(0, 62 - F) * 1.6, t ? '#fff' : '#ffe27a', 'center', 5); }
-    if (s[G.OVER]) { const w = s[G.OVER] - 1, t = s[G.OT]; if (t < 62) say(s[S.HP] && s[SIZE + S.HP] ? 'Time!' : 'Knockout!', VIEW / 2, 84, 30 + Math.max(0, 9 - t) * 3, '#ff8a5a', 'center', 5); else say(`${TITLE[ids[w]]} wins`, VIEW / 2, 84, 24, '#ffe27a', 'center', 5); }
-    if (stalled > 25) say(`Waiting for ${names[1 - me]}…`, VIEW / 2, 120, 11, '#fff', 'center', 3);
+    for (const n of numbers) say('-' + n.n, n.x - cam, n.y - (40 - n.t) * .4, 11, 'gold', 'center');
+    if (F < INTRO) { const t = F < 55; say(t ? 'Get ready' : 'Fight!', VIEW / 2, 86, t ? 28 : 40 + Math.max(0, 62 - F) * 1.6, t ? 'bone' : 'gold', 'center'); }
+    if (s[G.OVER]) { const w = s[G.OVER] - 1, t = s[G.OT]; if (t < 62) say(s[S.HP] && s[SIZE + S.HP] ? 'Time!' : 'Knockout!', VIEW / 2, 84, 40 + Math.max(0, 9 - t) * 3, 'blood', 'center'); else say(`${TITLE[ids[w]]} wins`, VIEW / 2, 84, 32, 'gold', 'center'); }
+    if (stalled > 25) say(`Waiting for ${names[1 - me]}…`, VIEW / 2, 120, 12, 'bone', 'center');
     X.restore();
   }
 
   /* The loop: sixty steps a second, however often the screen is drawn */
   let dirWas = 0; function loop(t) {
     if (gone) return; raf = requestAnimationFrame(loop); const ms = Math.min(120, t - (last || t)); last = t; spare += ms * HZ / 1000;
-    if (link?.sync && box.dataset.part === 'meet') start(); if (box.dataset.part !== 'fight') { spare = 0; if (++frames % 2) draw(); return; }
+    if (box.dataset.part === 'meet' && (link ? link.sync : set[0] && set[1])) { if (!both) { both = Date.now(); say2(); } else if (Date.now() - both > 550) start(); } if (box.dataset.part !== 'fight') { spare = 0; if (++frames % 2) draw(); return; }
     let n = 0; while (spare >= 1 && n++ < 6) {
       spare--; frames++; const v = (held() | latch | (quit ? QUIT : 0)) & (1023 ^ (quit ? 0 : QUIT)); latch = 0; let went = true;
       if (link) { went = link.sync.tick(v, say); if (frames % (direct() ? 1 : 3) === 0) link.send(); } else { const c = cpu(local, 1 - me); step(local, me ? c : v, me ? v : c, say); }
       stalled = went ? 0 : stalled + 1; for (let i = bits.length; i--;) { const b = bits[i]; b.x += b.vx; b.y += b.vy; b.vy += .16; if (--b.t <= 0) bits.splice(i, 1); } numbers = numbers.filter(q => --q.t > 0);
     }
     if (spare > 6) spare = 0;
-    const s = link ? link.sync.sure() : local, dir = state()[me * SIZE + S.DIR]; if (dir !== dirWas) { dirWas = dir; strip.replaceChildren(moveList(h, who[me], dir)); }
+    const s = link ? link.sync.sure() : local, dir = state()[me * SIZE + S.DIR]; if (dir !== dirWas) { dirWas = dir; strip.replaceChildren(moveList(h, who[me], dir, 1.2)); }
     give.hidden = link ? !(stalled > HZ * 20 && link.quiet > 15000) : true;
     if (s[G.OVER] && s[G.OT] > 2 && !told) { told = true; over(s[G.OVER] - 1); } if (finished(s) && !ended) { ended = Date.now(); done(s[G.OVER] - 1); } draw();
   }
@@ -156,19 +159,33 @@ export function arena({ h, btn, me, who, names, types, white = 0, stageNo, link 
   const over = w => won(w === 0); const done = w => { if (link || once) return close(true); box.dataset.part = 'after'; after.replaceChildren(h('h2', {}, w === me ? 'You won the round' : `${TITLE[ids[w]]} won the round`), h('div', { class: 'acts' }, btn('ar-again', 'Fight again', start, 'main'), btn('ar-close', 'Done', () => close(true)))); after.querySelector('button').focus({ preventScroll: true }); };
   const claim = () => { won(me === 0); close(true); };
 
-  /* Before the fight: who meets whom, and what your fighter can do */
-  const status = h('p', { class: 'hush', role: 'status' }), ready = btn('ar-ready', link ? 'I’m ready' : 'Fight', () => { fightSound('grab'); if (!link) return start(); link.ready(); say2(); }, 'main');
-  const say2 = () => { if (gone) return; if (!link) { ready.disabled = !art; ready.textContent = art ? 'Fight' : 'The fighters are on their way…'; return; } const foe = names[1 - me]; ready.disabled = link.isReady || !art; ready.textContent = link.isReady ? 'Ready' : 'I’m ready'; status.textContent = link.old ? link.old === 'you' ? 'Your app is older than theirs. Close it and open it again to get the new version.' : `${foe} has an older version of the app. They need to close it and open it again.` : !link.met ? `Waiting for ${foe} to come to the arena.` : link.isReady ? link.theirsReady ? 'Here we go…' : `${foe} is still getting ready.` : link.theirsReady ? `${foe} is ready.` : `${foe} is here.`; };
-  const side = k => h('div', { class: 'corner' + (k === me ? ' mine' : '') }, face(h, who[k]), h('b', {}, TITLE[ids[k]]), h('small', {}, k === me ? 'You' : names[k], types && `, ${k === white ? 'White' : 'Black'}’s ${PIECE[types[k]]}`));
-  const meet = h('div', { class: 'meet' }, h('h2', {}, title), h('div', { class: 'versus' }, side(0), h('i', {}, 'vs'), side(1)), text && h('p', {}, text), h('h3', {}, `${TITLE[ids[me]]}’s special moves`), moveList(h, who[me], me ? -1 : 1), h('p', { class: 'hush' }, 'Press the arrows one after the other, then the button. Close up, hold toward them and press low punch to throw. Down and high punch is an uppercut.'), status, h('div', { class: 'acts' }, ready, btn('ar-back', link || once ? 'Back to the board' : 'Cancel', () => close(false))));
-  const strip = h('div', { class: 'strip' }, moveList(h, who[me], me ? -1 : 1)), after = h('div', { class: 'after' }), give = btn('ar-claim', `Take the win, ${names[1 - me]} is gone`, claim); give.hidden = true;
+  /* Before the fight both stand still in the arena. Over each stone slab, where that player says they're ready, hang the special moves of their fighter. */
+  const set = [false, false]; let both = 0, lost = 0;
+  const status = h('p', { class: 'hush', role: 'status' }), marks = [0, 1].map(() => carved(h, 'span', 'Ready?', 20, 'ash', 1.5));
+  const slabs = [0, 1].map(k => (k === me ? h('button', { id: 'ar-ready', class: 'slab', onclick: () => { fightSound('ready'); buzz(16); if (link) link.ready(); else set[me] = true; say2(); } }, marks[k]) : h('div', { class: 'slab' }, marks[k]))), ready = slabs[me];
+  const say2 = () => {
+    if (gone || box.dataset.part !== 'meet') return; const foe = names[1 - me], mine = link ? link.isReady || !!both : set[me], theirs = link ? link.theirsReady || !!both : set[1 - me], was = slabs[1 - me].classList.contains('lit');
+    ready.disabled = mine || !art; ready.classList.toggle('lit', mine); slabs[1 - me].classList.toggle('lit', theirs); if (theirs && !was) fightSound('ready');
+    marks[me].write(mine ? 'Ready!' : art ? 'Ready?' : 'Loading', mine ? 'gold' : 'bone'); marks[1 - me].write(theirs ? 'Ready!' : link && !link.met ? 'Waiting' : 'Not yet', theirs ? 'gold' : 'ash');
+    const say = !art ? 'The fighters are on their way…' : link?.old ? link.old === 'you' ? 'Your app is older than theirs. Close it and open it again to get the new version.' : `${foe} has an older version of the app. They need to close it and open it again.` : mine && theirs ? 'Here we go…' : link && !link.met ? `Waiting for ${foe} to come to the arena.` : mine ? `${foe} is still getting ready.` : theirs ? `${foe} is ready. Tap your slab when you are too.` : 'Tap your slab when you’re ready.'; const plain = link && link.met && !theirs && !mine && art && !link.old ? `${foe} is here. Tap your slab when you’re ready.` : say; if (status.textContent !== plain && Date.now() - lost > 3000) status.textContent = plain;
+    // Someone whose friend stays away isn't kept here: their game waits for them.
+    away.hidden = !(link && exit && link.quiet > 15000 && Date.now() - began > 15000);
+  };
+  const began = Date.now(), away = btn('ar-away', 'Close this game for now', () => leaveIt(), 'quiet'), leaveIt = () => { close(false); exit?.(); }; away.hidden = true; if (!link) setTimeout(() => { set[1 - me] = true; say2(); }, 1500);
+  const corner = k => h('section', { class: 'corner' + (k === me ? ' mine' : ''), 'aria-label': k === me ? 'You' : names[k] }, h('div', { class: 'tablet' }, carved(h, 'h3', TITLE[ids[k]], 26, k === me ? 'gold' : 'bone', 1.5), h('small', {}, k === me ? 'You' : names[k], types && `, ${k === white ? 'White' : 'Black'}’s ${PIECE[types[k]]}`), moveList(h, who[k], k ? -1 : 1, 1.5)), slabs[k]);
+  const meet = h('div', { class: 'meet' }, h('h2', {}, title), corner(0), corner(1), h('div', { class: 'foot' }, status, text && h('p', {}, text), h('p', { class: 'hush' }, 'Throw: get close, hold toward them and press low punch. Uppercut: down and high punch.'), away, !link && !once && btn('ar-back', 'Cancel', () => close(false), 'quiet')));
+  const strip = h('div', { class: 'strip' }, moveList(h, who[me], me ? -1 : 1, 1.2)), after = h('div', { class: 'after' }), give = btn('ar-claim', `Take the win, ${names[1 - me]} is gone`, claim); give.hidden = true;
   const out = h('button', { id: 'ar-quit', class: 'quiet', onclick: () => { if (Date.now() - quitting < 3000) { quit = true; out.textContent = 'Give up'; } else { quitting = Date.now(); out.textContent = 'Tap again to give up'; setTimeout(() => { if (!gone) out.textContent = 'Give up'; }, 3000); } } }, 'Give up');
-  box.append(h('div', { class: 'screen' }, view, after), h('div', { class: 'bar' }, strip, out), h('div', { class: 'deck' }, pad, five), give, meet); document.body.append(box); document.documentElement.classList.add('fighting');
-  box.addEventListener('leave', () => (box.dataset.part === 'fight' && (link || once) ? out.click() : close(box.dataset.part === 'after')));
-  watcher = new ResizeObserver(fit); watcher.observe(view); fit(); raf = requestAnimationFrame(loop); const pulse = setInterval(() => { if (gone) return; link?.beat(); say2(); relayed(); }, 350); link?.beat(); say2(); load(); ready.focus({ preventScroll: true });
+  box.append(h('div', { class: 'screen' }, view, after), h('div', { class: 'bar' }, strip, out), h('div', { class: 'deck' }, pad, five), give, meet); surfaces(box); document.body.append(box); document.documentElement.classList.add('fighting');
+  // There's no way back to the board from here. Going back twice closes the whole game, which is saved and comes back to this fight.
+  box.addEventListener('leave', () => {
+    if (box.dataset.part === 'fight' && (link || once)) return out.click(); if (box.dataset.part !== 'meet' || !exit) return close(box.dataset.part === 'after');
+    if (Date.now() - lost < 3000) return leaveIt(); lost = Date.now(); status.textContent = 'Go back once more to close this game. It’s saved, and this fight will be waiting.';
+  });
+  watcher = new ResizeObserver(fit); watcher.observe(view); fit(); raf = requestAnimationFrame(loop); const beat = () => { if (gone) return; link?.beat(); say2(); relayed(); }; const pulse = setInterval(beat, 350); link?.beat(); say2(); load(); ready.focus({ preventScroll: true });
   function close(finished_) { if (gone) return; gone = true; cancelAnimationFrame(raf); clearInterval(pulse); watcher.disconnect(); removeEventListener('keydown', key); removeEventListener('keyup', key); removeEventListener('blur', blur); box.remove(); document.documentElement.classList.remove('fighting'); closed(finished_); }
   if (self.chessyTest) self.chessyTest.ring = { state, link, direct };
-  return { close, get open() { return !gone; }, get fighting() { return box.dataset.part === 'fight'; }, state };
+  return { close, loaded, get open() { return !gone; }, get fighting() { return box.dataset.part === 'fight'; }, state };
 }
 
 /* A piece on the chessboard comes apart into pixels. at: its square, as a box inside the board. */

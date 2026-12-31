@@ -39,6 +39,7 @@ const FIGHT = {
   thud: () => { burst(0, 150, .16, .6, .7, 60); slide(0, 90, 40, .18, .4, 'triangle'); }, shot: () => { slide(0, 900, 210, .22, .1, 'sawtooth'); burst(0, 1800, .18, .2, 1, 500); }, dash: () => burst(0, 380, .3, .3, 1, 1700),
   freeze: () => { [2093, 2637, 3136, 3951].forEach((hz, i) => chime(i * .035, hz, .07, .35)); burst(0, 5200, .25, .2, 2, 2600); }, vanish: () => slide(0, 1300, 170, .24, .1, 'sine'), appear: () => slide(0, 180, 1300, .16, .1, 'sine'),
   quake: () => { burst(0, 120, .5, 1, .6, 45); slide(0, 70, 28, .5, .5, 'triangle'); }, clash: () => { burst(0, 3000, .16, .4, 1, 700); slide(0, 1500, 300, .14, .1); }, splash: () => burst(0, 900, .12, .16, 1, 400), grab: () => burst(0, 500, .06, .3, 1, 300),
+  ignite: () => { burst(0, 260, .9, .7, .6, 1500); slide(0, 60, 130, .5, .3, 'triangle'); for (const t of [.12, .3, .42, .66, .8]) burst(t, 2600, .05, .3, 2, 900); }, swirl: () => { burst(0, 240, 1.05, .8, 1.4, 3200); slide(0, 70, 420, 1, .1, 'sawtooth'); burst(1, 160, .5, .8, .6, 50); }, ready: () => { burst(0, 300, .16, .7, .7, 80); chime(.02, 147, .3, .9); chime(.02, 220, .16, .7); },
   bell: () => { for (const hz of [659, 988, 1318]) chime(0, hz, .16, 1.1); burst(0, 3000, .05, .3); }, ko: () => { slide(0, 440, 55, .9, .16, 'sawtooth'); burst(.02, 700, .8, .5, .5, 70); chime(.1, 98, .4, 1.4); }, time: () => { for (const i of [0, .22, .44]) chime(i, 784, .16, .3); },
 };
 export function fightSound(kind) { if (!FIGHT[kind] || !loud()) return; unlock(); if (!ctx) return; try { FIGHT[kind](); } catch { /* no sound here */ } }

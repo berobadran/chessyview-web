@@ -8,4 +8,4 @@ Everything runs on your device. Playing a friend sends encrypted moves through p
 
 ## Credits and licence
 
-Released under the GNU General Public License v3 (see LICENSE), because it includes [Stockfish](https://github.com/nmrugg/stockfish.js) and [Chessground](https://github.com/lichess-org/chessground). Also uses [chess.js](https://github.com/jhlywa/chess.js) (BSD-2-Clause), the [Lichess puzzle database](https://database.lichess.org/#puzzles) (CC0), and the Inter and Lexend typefaces (SIL Open Font License).
+Released under the GNU General Public License v3 (see LICENSE), because it includes [Stockfish](https://github.com/nmrugg/stockfish.js) and [Chessground](https://github.com/lichess-org/chessground). Also uses [chess.js](https://github.com/jhlywa/chess.js) (BSD-2-Clause), the [Lichess puzzle database](https://database.lichess.org/#puzzles) (CC0), and the Inter and Lexend typefaces (SIL Open Font License). The fighters and places of Arena chess are original: computer-made people built on the [MakeHuman](https://www.makehumancommunity.org) base figure (CC0), finished with an image model and turned into pixel pictures. They are not photographs of real people.

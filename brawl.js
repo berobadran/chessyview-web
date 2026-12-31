@@ -1,6 +1,6 @@
 // The fight itself, as pure whole-number arithmetic: the same buttons give the same fight on every phone, which is what lets two phones share one.
 // Positions are in 1/256 of a pixel and time is in frames, 60 a second. Fighter 0 is always the attacker and starts on the left.
-export const REV = 1, STAGE = 560, VIEW = 320, HZ = 60, ROUND = 60, FULL = 100;
+export const REV = 2, STAGE = 560, VIEW = 320, HZ = 60, ROUND = 60, FULL = 100;
 export const L = 1, R = 2, U = 4, D = 8, HP = 16, LP = 32, BL = 64, HK = 128, LK = 256, QUIT = 512, HIT = HP | LP | HK | LK;
 // What a fighter can be doing.
 export const A = { IDLE: 0, WALK: 1, BACK: 2, CROUCH: 3, AIR: 4, LAND: 5, BLOCK: 6, LOW: 7, ATK: 8, SPEC: 9, HURT: 10, FALL: 11, DOWN: 12, RISE: 13, ICE: 14, GUARD: 15, DIZZY: 16, THROW: 17, HELD: 18, WIN: 19 };
@@ -23,7 +23,7 @@ export const KEYS = Object.keys(MOVES), M = Object.fromEntries(KEYS.map((k, i) =
 // Special moves: q is what the thumb does first (D down, F toward the opponent, B away from them), b the button that ends it.
 export const CAST = [
   { id: 'gnash', specials: [
-    { n: 'Crystal shard', q: 'DB', b: HP, k: 'shot', s: 13, rec: 20, v: 1400, d: 9, fx: 0, y: 62 },
+    { n: 'Bone shard', q: 'DB', b: HP, k: 'shot', s: 13, rec: 20, v: 1400, d: 9, fx: 0, y: 62 },
     { n: 'Blade storm', q: 'BF', b: LP, k: 'flurry', s: 8, len: 42, rec: 16, v: 300, d: 3, every: 8, reach: 50 },
     { n: 'Horn charge', q: 'FF', b: HK, k: 'rush', s: 9, len: 24, rec: 14, v: 1350, d: 11, y1: 30, y2: 74 }] },
   { id: 'rime', specials: [
@@ -39,17 +39,17 @@ export const CAST = [
     { n: 'Low ember', q: 'DF', b: LK, k: 'shot', s: 11, rec: 19, v: 1150, d: 8, fx: 3, y: 16 },
     { n: 'Phoenix rise', q: 'DB', b: HP, k: 'rise', s: 4, rec: 24, v: 620, up: 2100, d: 14 }] },
   { id: 'dredge', specials: [
-    { n: 'Anchor haul', q: 'BF', b: LP, k: 'shot', s: 15, rec: 26, v: 1900, d: 5, fx: 5, y: 62 },
-    { n: 'Cannonball', q: 'DF', b: HK, k: 'shot', s: 16, rec: 20, v: 900, up: 960, g: 62, d: 12, fx: 1, y: 74 },
+    { n: 'Chain haul', q: 'BF', b: LP, k: 'shot', s: 15, rec: 26, v: 1900, d: 5, fx: 5, y: 62 },
+    { n: 'Cursed skull', q: 'DF', b: HK, k: 'shot', s: 16, rec: 20, v: 900, up: 960, g: 62, d: 12, fx: 1, y: 74 },
     { n: 'Ghost step', q: 'DB', b: HP, k: 'port', s: 10, rec: 16, d: 9 }] },
   { id: 'mire', specials: [
-    { n: 'Acid spit', q: 'DF', b: HP, k: 'shot', s: 11, rec: 19, v: 1150, up: 700, g: 46, d: 9, fx: 0, y: 74 },
-    { n: 'Swamp bubble', q: 'BF', b: HP, k: 'shot', s: 17, rec: 18, v: 480, d: 3, fx: 6, y: 58 },
-    { n: 'Tail roll', q: 'BF', b: LK, k: 'rush', s: 8, len: 28, rec: 16, v: 1300, d: 10, y1: 0, y2: 46 }] },
-  { id: 'rivet', specials: [
-    { n: 'Rocket fist', q: 'BF', b: HP, k: 'shot', s: 12, rec: 24, v: 1650, d: 10, fx: 1, y: 64 },
-    { n: 'Ground pound', q: 'DB', b: LK, k: 'slam', s: 22, rec: 22, d: 11, reach: 170 },
-    { n: 'Jet launch', q: 'FF', b: HK, k: 'rise', s: 7, rec: 24, v: 1000, up: 1800, d: 12 }] },
+    { n: 'Venom spit', q: 'DF', b: HP, k: 'shot', s: 11, rec: 19, v: 1150, up: 700, g: 46, d: 9, fx: 0, y: 74 },
+    { n: 'Plague orb', q: 'BF', b: HP, k: 'shot', s: 17, rec: 18, v: 480, d: 3, fx: 6, y: 58 },
+    { n: 'Serpent roll', q: 'BF', b: LK, k: 'rush', s: 8, len: 28, rec: 16, v: 1300, d: 10, y1: 0, y2: 46 }] },
+  { id: 'akuro', specials: [
+    { n: 'Spirit blade', q: 'BF', b: HP, k: 'shot', s: 12, rec: 24, v: 1650, d: 10, fx: 1, y: 64 },
+    { n: 'Earth breaker', q: 'DB', b: LK, k: 'slam', s: 22, rec: 22, d: 11, reach: 170 },
+    { n: 'Rising blade', q: 'FF', b: HK, k: 'rise', s: 7, rec: 24, v: 1000, up: 1800, d: 12 }] },
   { id: 'umbra', specials: [
     { n: 'Shadow orb', q: 'DB', b: HP, k: 'shot', s: 14, rec: 18, v: 800, d: 9, fx: 0, y: 60, seek: 1 },
     { n: 'Vanish', q: 'DB', b: LK, k: 'port', s: 9, rec: 14, d: 8 },

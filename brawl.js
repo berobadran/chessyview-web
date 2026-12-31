@@ -1,6 +1,6 @@
 // The fight itself, as pure whole-number arithmetic: the same buttons give the same fight on every phone, which is what lets two phones share one.
 // Positions are in 1/256 of a pixel and time is in frames, 60 a second. Fighter 0 is always the attacker and starts on the left.
-export const REV = 2, STAGE = 560, VIEW = 320, HZ = 60, ROUND = 60, FULL = 100;
+export const REV = 3, STAGE = 560, VIEW = 320, HZ = 60, ROUND = 60, FULL = 100;
 export const L = 1, R = 2, U = 4, D = 8, HP = 16, LP = 32, BL = 64, HK = 128, LK = 256, QUIT = 512, HIT = HP | LP | HK | LK;
 // What a fighter can be doing.
 export const A = { IDLE: 0, WALK: 1, BACK: 2, CROUCH: 3, AIR: 4, LAND: 5, BLOCK: 6, LOW: 7, ATK: 8, SPEC: 9, HURT: 10, FALL: 11, DOWN: 12, RISE: 13, ICE: 14, GUARD: 15, DIZZY: 16, THROW: 17, HELD: 18, WIN: 19 };
@@ -93,7 +93,7 @@ function control(s, a, b, inp, say) {
   }
   const to = x => { if (q !== x) act(s, a, x); };
   if (inp & BL) { s[a + VX] = 0; return to(inp & D ? A.LOW : A.BLOCK); }
-  if (inp & U) { act(s, a, A.AIR); s[a + VY] = 1830; s[a + VX] = inp & R ? 760 : inp & L ? -760 : 0; s[a + Y] = 1; say('jump', a); return; }
+  if (inp & U) { act(s, a, A.AIR); s[a + VY] = 2340; s[a + VX] = inp & R ? 740 : inp & L ? -740 : 0; s[a + Y] = 1; say('jump', a); return; }
   if (inp & D) { s[a + VX] = 0; return to(A.CROUCH); }
   if (inp & fwd && !(inp & back)) { s[a + VX] = s[a + DIR] * 520; return to(A.WALK); }
   if (inp & back && !(inp & fwd)) { s[a + VX] = -s[a + DIR] * 430; return to(A.BACK); }

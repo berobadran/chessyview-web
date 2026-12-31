@@ -180,14 +180,8 @@ function phaseTotals(rev, who = rev.side) {
   }
   return out;
 }
-// Averages, newest game first. The last few games are held against the ones before them, to see where things are going.
-const latest = n => (n < 2 ? 0 : Math.min(5, Math.floor(n / 2))), few = n => (n === 1 ? 'last game' : `last ${n} games`);
-function drift(vals, goodUp, show) {
-  const n = latest(vals.length); if (!n) return null; const now = show(mean(vals.slice(0, n))), was = show(mean(vals.slice(n))), up = parseFloat(now) - parseFloat(was);
-  return h('span', { class: 'drift ' + (!up ? 'same' : up > 0 === goodUp ? 'better' : 'worse') }, h('b', {}, up ? up > 0 ? '▲ Going up' : '▼ Going down' : 'Steady'), up ? `: ${now} in your ${few(n)}, ${was} before` : `: ${now}, in your ${few(n)} and before`);
-}
-const one = v => v.toFixed(1), whole = v => Math.round(v) + '%', perGame = (l, f) => one(mean(l.map(f)));
-const habitBars = (list, themes, pick) => h('ul', { class: 'bars' }, themes.map(([k, n]) => h('li', {}, h('div', {}, h('button', { class: 'link', id: 'cause-' + k, onclick: () => pick(k) }, R.THEMES[k].label), h('span', {}, `${one(n / list.length)} a game`)), h('i', { style: `width:${n / themes[0][1] * 100}%` }), drift(list.map(g => g.themes?.[k] || 0), false, one))));
+const one = v => v.toFixed(1), perGame = (l, f) => one(mean(l.map(f)));
+const habitBars = (list, themes, pick) => h('ul', { class: 'bars' }, themes.map(([k, n]) => h('li', {}, h('div', {}, h('button', { class: 'link', id: 'cause-' + k, onclick: () => pick(k) }, R.THEMES[k].label), h('span', {}, `${one(n / list.length)} a game`)), h('i', { style: `width:${n / themes[0][1] * 100}%` }))));
 // Every move, from great to blunder, as slices of one pie.
 function pie(list) {
   const sum = {}; let all = 0; for (const g of list) for (const [k, n] of Object.entries(g.counts?.[g.side] || {})) if (R.RATINGS[k] && n) { sum[k] = (sum[k] || 0) + n; all += n; }
@@ -222,14 +216,14 @@ async function progressPage() {
   const stat = (v, l) => h('div', {}, h('strong', {}, v), h('span', {}, l));
   chart.id = 'trend'; chart.setAttribute('role', 'img'); chart.setAttribute('aria-label', 'Accuracy in each reviewed game, oldest first: ' + [...list].reverse().map(g => Math.round(g.acc[g.side] ?? 0) + '%').join(', '));
   box.replaceChildren(head,
-    h('div', { class: 'hero' }, ring(avg, 'big'), h('div', {}, h('h3', {}, 'Average accuracy'), h('p', {}, `Across ${list.length} reviewed game${list.length > 1 ? 's' : ''}.`), drift(list.map(g => g.acc[g.side] ?? 0), true, whole)),
-      h('div', { class: 'stats' }, stat(`${wdl('Win')}–${wdl('Draw')}–${wdl('Loss')}`, 'wins, draws, losses'), h('div', {}, h('strong', {}, perGame(list, slips)), h('span', {}, 'big slips a game, on average'), drift(list.map(slips), false, one)))),
+    h('div', { class: 'hero' }, ring(avg, 'big'), h('div', {}, h('h3', {}, 'Average accuracy'), h('p', {}, `Across ${list.length} reviewed game${list.length > 1 ? 's' : ''}.`)),
+      h('div', { class: 'stats' }, stat(`${wdl('Win')}–${wdl('Draw')}–${wdl('Loss')}`, 'wins, draws, losses'), h('div', {}, h('strong', {}, perGame(list, slips)), h('span', {}, 'big slips a game, on average')))),
     h('div', { class: 'cards' },
       themes[0] && h('section', { class: 'card focus' }, h('h3', {}, 'Work on this next'), h('p', { class: 'lead' }, R.THEMES[themes[0][0]].label), h('p', {}, `It happens ${one(themes[0][1] / list.length)} times a game on average. ${R.THEMES[themes[0][0]].tip}`)),
-      card('trend', 'sky', 'Accuracy over time', list.length > 1 ? h('div', { class: 'plot' }, chart, h('div', { id: 'trend-tip', class: 'tip', hidden: true })) : h('p', {}, 'Review one more game to see your trend.')),
+      card('trend', 'sky', 'Accuracy in each game', list.length > 1 ? h('div', { class: 'plot' }, chart, h('div', { id: 'trend-tip', class: 'tip', hidden: true })) : h('p', {}, 'Review one more game to compare them.')),
       moves && card('target', 'mint', 'All your moves', moves),
       card('phases', 'teal', 'Average accuracy by phase', hbars(phases, 'ok')),
-      themes.length > 0 && card('bolt', 'coral', 'What costs you', h('p', {}, list.length > 1 ? `Your average per game. The arrows compare your ${few(latest(list.length))} with the ones before.` : 'Your average per game. Review one more game to see whether it goes up or down.'), habitBars(list, themes.slice(0, 5), k => causeMoves(k, list)), h('small', {}, 'Select a cause to see the moves behind it.'), h('div', { id: 'cause-moves', role: 'status' })),
+      themes.length > 0 && card('bolt', 'coral', 'What costs you', h('p', {}, 'Your average per game.'), habitBars(list, themes.slice(0, 5), k => causeMoves(k, list)), h('small', {}, 'Select a cause to see the moves behind it.'), h('div', { id: 'cause-moves', role: 'status' })),
       Object.keys(op).length > 0 && card('book', 'butter', 'Your openings', h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'Opening'), h('th', {}, 'Games'), h('th', {}, 'Average'))), h('tbody', {}, Object.entries(op).sort((x, y) => y[1].length - x[1].length).slice(0, 6).map(([n, v]) => h('tr', {}, h('td', {}, n), h('td', {}, String(v.length)), h('td', {}, Math.round(mean(v)) + '%'))))))));
   if (list.length > 1) trend(chart, list.slice(0, 30).reverse());
 }

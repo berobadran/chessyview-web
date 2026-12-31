@@ -14,7 +14,7 @@ export function posing(s, a) {
   switch (q) {
     case A.WALK: case A.BACK: { const n = (q === A.WALK ? t : 400000 - t) / 6, i = Math.floor(n); return ['w' + i % 4, 'w' + (i + 1) % 4, Math.round((n - i) * 4) / 4]; }
     case A.CROUCH: return ['idle', 'crouch', clamp((t + 2) / 5)]; case A.LAND: return ['land', 'idle', clamp(t / 5)];
-    case A.AIR: { const v = Math.abs(s[a + S.VX]) > 100; return v && t > 5 && t < 29 ? ['tuck', 'tuck', 0, '', -Math.sign(s[a + S.VX] * s[a + S.DIR]) * Math.floor((t - 5) / 2) * 30] : t < 6 ? ['up', 'up', 0] : ['up', 'tuck', clamp(t < 18 ? (t - 6) / 8 : (32 - t) / 8)]; }
+    case A.AIR: { const v = Math.abs(s[a + S.VX]) > 100; return v && t > 8 && t < 33 ? ['tuck', 'tuck', 0, '', -Math.sign(s[a + S.VX] * s[a + S.DIR]) * Math.floor((t - 9) / 2) * 30] : t < 6 ? ['up', 'up', 0] : ['up', 'tuck', clamp(t < 22 ? (t - 6) / 8 : (40 - t) / 8)]; }
     case A.BLOCK: return ['idle', 'block', clamp((t + 1) / 3)]; case A.LOW: return ['crouch', 'lowblock', clamp((t + 1) / 3)];
     case A.GUARD: return low ? ['lowblock', 'lowblock', 0] : ['guardhit', 'block', clamp(t / 10)];
     case A.HURT: return [low ? 'gut' : 'hurt', 'idle', ease(clamp((t - 8) / 9))];

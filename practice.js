@@ -42,7 +42,7 @@ const DAY = 864e5, WAIT = [0, 1, 3, 7, 21, 60], START = 1200;
 const cap = s => s[0].toUpperCase() + s.slice(1);
 
 const LEVELS = [['All', () => true], ['Easy', b => b.rating < 1150], ['Medium', b => b.rating >= 1150 && b.rating < 1750], ['Hard', b => !b.rating || b.rating >= 1750]];
-export function practiceSection({ $, h, btn, card, prefs, store, names, brushes, engine, isExample, review, drill }) {
+export function practiceSection({ $, h, btn, card, prefs, store, names, brushes, engine, navigate, isExample, review, drill }) {
   let D = null, ground = null, timer = 0, abort = null, book = {}, puzzles = null, found = null, theme = '', level = 0, tier = 0, build = 0;
   names.then(b => { book = b; });
   const mem = () => ({ rating: START, played: 0, seen: [], mine: {}, bots: [], ...prefs.get().practice }), keep = v => prefs.set({ ...prefs.get(), practice: { ...mem(), ...v } });
@@ -77,6 +77,8 @@ export function practiceSection({ $, h, btn, card, prefs, store, names, brushes,
   /* The menu */
   async function list() {
     quiet(); D?.leave?.(); D = null; $('pr-play').hidden = true; $('pr-list').hidden = false;
+    const mini = document.body.dataset.view === 'mini'; $('pr-back').textContent = mini ? 'All minigames' : 'All practice';
+    if (mini) { build++; $('pr-list').replaceChildren(h('div', { class: 'pagehead' }, h('h2', {}, 'Minigames')), h('div', { class: 'card' }, ...minigames())); return; }
     const me = ++build, m = mem(), g = m.game, wide = store.games.some(x => x.side !== 'wb' && !isExample(x));
     const draw = () => {
       const mine = found || [], ready = due(mine), slips = {}; for (const x of mine) slips[x.rec.theme] = (slips[x.rec.theme] || 0) + 1;
@@ -97,7 +99,6 @@ export function practiceSection({ $, h, btn, card, prefs, store, names, brushes,
             next && btn('pr-guide', `Go back to ${next.name}`, () => lesson(next.id), 'link'),
             h('label', { for: 'pr-pick' }, 'Or choose an opening'), h('select', { id: 'pr-pick', onchange: e => e.target.value && lesson(e.target.value) }, h('option', { value: '' }, 'All openings'), ...[['w', 'As White'], ['b', 'As Black']].map(([c, t]) => h('optgroup', { label: t }, ALL.filter(l => l.color === c).map(l => h('option', { value: l.id }, l.name)))))),
           card('chat', 'teal', 'Play a friend', ...friend.menu(), friend.past()),
-          card('pad', 'butter', 'Minigames', ...minigames()),
           card('target', 'coral', 'From your games', ...own),
           card('star', 'butter', 'Puzzle library', h('p', {}, `Real positions from Lichess. Your puzzle level is ${Math.round(m.rating)}${m.played ? '' : ' to start with'}, and it moves as you solve.`), chips, hard, h('div', { class: 'acts' }, btn('pr-lib', 'Start solving', () => train(theme), 'main'))),
           card('bolt', 'sky', 'Play a bot', g && h('div', { class: 'going' }, h('span', {}, `You have a game going against ${BOTS.find(b => b.id === g.bot)?.name}.`), btn('pr-resume', 'Continue', () => resume(g), 'main')),
@@ -348,7 +349,9 @@ export function practiceSection({ $, h, btn, card, prefs, store, names, brushes,
     const bot = () => prefs.get().arenaBot !== false, box = h('div'), fill = () => box.replaceChildren(...(bot() ? alone.menu() : friend.menu('duel')).filter(Boolean)); fill();
     return [h('div', { class: 'segment', role: 'group', 'aria-label': 'Who you play' }, [[true, 'Against the computer', 'ar-bot'], [false, 'With a friend', 'ar-pal']].map(([v, t, id]) => h('button', { id, 'aria-pressed': String(bot() === v), onclick: e => { prefs.set({ ...prefs.get(), arenaBot: v }); for (const b of e.currentTarget.parentNode.children) b.setAttribute('aria-pressed', String(b === e.currentTarget)); fill(); } }, t))), box, trials({ h, btn, prefs })];
   }
-  const friend = friends({ $, h, btn, card, prefs, open, board, show, review, list, now: () => D });
+  // A code can be typed under either tab. The game belongs to the one it is a game of.
+  const place = mode => { const v = mode ? 'mini' : 'practice', b = document.body.dataset; if (b.view !== v && (b.view === 'mini' || b.view === 'practice')) { b.view = v; navigate(v); $('pr-back').textContent = mode ? 'All minigames' : 'All practice'; } };
+  const friend = friends({ place, $, h, btn, card, prefs, open, board, show, review, list, now: () => D });
   $('pr-back').onclick = list;
   return { list, stop: () => { quiet(); D?.leave?.(); }, guide: lesson, friend };
 }

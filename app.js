@@ -15,6 +15,7 @@ import * as Sound from './sound.js';
 import { strips } from './strips.js';
 import { mobile, parts } from './mobile.js';
 import * as Deeds from './deeds.js';
+import { emblem } from './emblems.js';
 
 const $ = id => document.getElementById(id);
 function h(tag, props = {}, ...kids) {
@@ -58,14 +59,15 @@ theme();
 Sound.setup({ $, prefs });
 
 /* ---------- Home ---------- */
-const NAV = ['home', 'games', 'progress', 'openings', 'practice'];
+const NAV = ['home', 'games', 'openings', 'practice', 'mini'];
+const navigate = v => { for (const n of NAV) (v === 'progress' ? 'games' : v) === n ? $('go-' + n).setAttribute('aria-current', 'page') : $('go-' + n).removeAttribute('aria-current'); };
 function view(v) {
   document.body.dataset.view = v;
   if (v !== 'review') { delete document.body.dataset.tab; delete document.body.dataset.quiz; }  // those styles hide boards
-  for (const n of NAV) v === n ? $('go-' + n).setAttribute('aria-current', 'page') : $('go-' + n).removeAttribute('aria-current');
+  navigate(v);
   if (v === 'home') homeGround?.redrawAll();
   v === 'openings' ? openings.list() : openings.stop();
-  v === 'practice' ? practice.list() : practice.stop();
+  v === 'practice' || v === 'mini' ? practice.list() : practice.stop();
   library(); scrollTo(0, 0);
 }
 const ICONS = {
@@ -88,7 +90,7 @@ function ring(pct, cls = '') {
 const hbars = (rows, cls) => h('ul', { class: 'bars' }, rows.map(([l, v]) => h('li', {}, h('div', {}, h('span', {}, l), h('span', {}, Math.round(v) + '%')), h('i', { class: cls, style: `width:${v}%` }))));
 const segment = (id, label, opts, now, set) => h('div', { class: 'segment', role: 'group', 'aria-label': label }, opts.map(([v, t]) => h('button', { id: id + '-' + v, 'aria-pressed': String(v === now), onclick: () => { set(v); library(); $(id + '-' + v)?.focus(); } }, t)));
 const openings = openingsSection({ $, h, btn, card, prefs, names, brushes: BRUSHES, visible: () => document.body.dataset.view === 'openings', guide: id => { leave('practice'); practice.guide(id); } });
-const practice = practiceSection({ $, h, btn, card, prefs, store, names, brushes: BRUSHES, engine: () => engine, isExample: g => isExample(g), review: reviewPgn, drill: id => { leave('openings'); openings.open(id, 'practice'); } });
+const practice = practiceSection({ $, h, btn, card, prefs, store, names, brushes: BRUSHES, engine: () => engine, navigate, isExample: g => isExample(g), review: reviewPgn, drill: id => { leave('openings'); openings.open(id, 'practice'); } });
 // Opens the finished review if this game has one, or analyses it now.
 function reviewPgn(pgn, color) {
   const old = store.games.find(g => g.pgn.trim() === pgn.trim()); if (old) return reopen(old);
@@ -146,13 +148,17 @@ const outcome = g => g.side === 'wb' || !/^(1-0|0-1|1\/2-1\/2)$/.test(g.result) 
 const slips = g => (g.counts?.[g.side]?.blunder || 0) + (g.counts?.[g.side]?.mistake || 0);
 const mean = l => l.reduce((x, y) => x + y, 0) / l.length;
 let gameFilter = 'all', sideFilter = 'all';
-function library() { if (document.body.dataset.view === 'games') gamesPage(); if (document.body.dataset.view === 'progress') progressPage(); }
+function library() { const v = document.body.dataset.view; if (v === 'games') { $('progress').replaceChildren(); gamesPage(); } if (v === 'progress') { $('games').replaceChildren(); progressPage(); } }
 const empty = (title, text) => h('div', { class: 'card empty' }, h('h2', {}, title), h('p', {}, text), btn('empty-go', 'Review a game', () => view('home'), 'main'));
+
+// My games has three sections: the games, how you play across them, and the achievements.
+let deeds = false;
+const sections = now => h('div', { class: 'parts tiles mine-parts', role: 'group', 'aria-label': 'Sections' }, [['games', 'Games', 'list'], ['stats', 'How I play', 'trend'], ['deeds', 'Achievements', 'star']].map(([k, t]) => h('button', { id: 'pg-' + k, 'aria-pressed': String(k === now), onclick: () => { deeds = k === 'deeds'; view(k === 'games' ? 'games' : 'progress'); $('pg-' + k)?.focus({ preventScroll: true }); } }, emblem('p-' + k), h('span', {}, t))));
 
 function gamesPage() {
   const all = store.games, list = all.filter(g => gameFilter === 'all' || outcome(g) === gameFilter), box = $('games');
-  if (!all.length) return box.replaceChildren(empty('No games yet', 'Every game you review is kept here, so you can come back to it.'));
-  box.replaceChildren(
+  if (!all.length) return box.replaceChildren(sections('games'), empty('No games yet', 'Every game you review is kept here, so you can come back to it.'));
+  box.replaceChildren(sections('games'),
     h('div', { class: 'pagehead' }, h('h2', {}, 'My games'), segment('gf', 'Show', [['all', 'All'], ['Win', 'Wins'], ['Loss', 'Losses'], ['Draw', 'Draws']], gameFilter, v => gameFilter = v)),
     list.length ? h('ul', { class: 'games' }, list.map(g => {
       const n = slips(g), res = outcome(g), del = h('button', { class: 'quiet', 'aria-label': `Delete ${g.white} vs ${g.black}`, onclick: async () => {
@@ -200,24 +206,24 @@ function pie(list) {
   const table = h('table', { class: 'shares' }, h('thead', {}, h('tr', {}, h('th', {}, 'Move'), h('th', {}, 'Share'), h('th', {}, 'A game'))), h('tbody', {}, kinds.map(k => (rows[k] = h('tr', { onpointerenter: () => pickOne(k), onpointerleave: () => pickOne(null) }, h('td', {}, h('i', { class: 'swatch r-' + k }), mark(k), ' ' + R.RATINGS[k].label), h('td', {}, pct(k)), h('td', {}, one(sum[k] / list.length)))))));
   pickOne(null); return h('div', { class: 'pie' }, h('div', {}, svg, tip), table);
 }
-let deeds = false;
 async function progressPage() {
-  const which = segment('pg', 'Show', [['stats', 'Statistics'], ['deeds', 'Achievements']], deeds ? 'deeds' : 'stats', v => deeds = v === 'deeds'); which.classList.add('which');
-  if (deeds) return $('progress').replaceChildren(h('div', { class: 'pagehead' }, h('h2', {}, 'Achievements'), which), ...Deeds.page({ h, card }));
+  const top = sections(deeds ? 'deeds' : 'stats');
+  if (deeds) return $('progress').replaceChildren(top, h('div', { class: 'pagehead' }, h('h2', {}, 'Achievements')), ...Deeds.page({ h, card }));
   const box = $('progress'), own = store.games.filter(g => g.side !== 'wb' && !isExample(g)), list = own.filter(g => sideFilter === 'all' || g.side === sideFilter);
-  if (!own.length) return box.replaceChildren(h('div', { class: 'pagehead' }, h('h2', {}, 'How I play'), which), empty('Your playing profile starts here', 'Review one of your own games and pick the side you played. Your accuracy, habits and openings will build up on this page. The example game doesn’t count.'));
-  const head = h('div', { class: 'pagehead' }, h('h2', {}, 'How I play'), which, segment('sf', 'Games as', [['all', 'All games'], ['w', 'As White'], ['b', 'As Black']], sideFilter, v => sideFilter = v));
-  if (!list.length) return box.replaceChildren(head, h('p', { class: 'card' }, `No reviewed games as ${sideFilter === 'w' ? 'White' : 'Black'} yet.`));
+  if (!own.length) return box.replaceChildren(top, h('div', { class: 'pagehead' }, h('h2', {}, 'How I play')), empty('Your playing profile starts here', 'Review one of your own games and pick the side you played. Your accuracy, habits and openings will build up on this page. The example game doesn’t count.'));
+  const head = h('div', { class: 'pagehead' }, h('h2', {}, 'How I play'), segment('sf', 'Games as', [['all', 'All games'], ['w', 'As White'], ['b', 'As Black']], sideFilter, v => sideFilter = v));
+  if (!list.length) return box.replaceChildren(top, head, h('p', { class: 'card' }, `No reviewed games as ${sideFilter === 'w' ? 'White' : 'Black'} yet.`));
+  if (!box.firstChild) box.replaceChildren(top);
   const ph = {}, at = sideFilter;
   for (const p of await Promise.all(list.map(phasesOf))) for (const [k, [s, n]] of Object.entries(p)) { const t = ph[k] ||= [0, 0]; t[0] += s; t[1] += n; }
-  if (at !== sideFilter || document.body.dataset.view !== 'progress') return;
+  if (at !== sideFilter || deeds || document.body.dataset.view !== 'progress') return;
   const sum = {}; for (const g of list) for (const [k, n] of Object.entries(g.themes || {})) if (R.THEMES[k]) sum[k] = (sum[k] || 0) + n;
   const themes = Object.entries(sum).sort((a, b) => b[1] - a[1]), avg = mean(list.map(g => g.acc[g.side] ?? 0)), wdl = r => list.filter(g => outcome(g) === r).length;
   const op = {}; for (const g of list) if (g.opening) (op[g.opening.slice(4).split(':')[0]] ||= []).push(g.acc[g.side] ?? 0);
   const phases = ['Opening', 'Middlegame', 'Endgame'].filter(p => ph[p]).map(p => [p, ph[p][0] / ph[p][1]]), chart = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), moves = pie(list);
   const stat = (v, l) => h('div', {}, h('strong', {}, v), h('span', {}, l));
   chart.id = 'trend'; chart.setAttribute('role', 'img'); chart.setAttribute('aria-label', 'Accuracy in each reviewed game, oldest first: ' + [...list].reverse().map(g => Math.round(g.acc[g.side] ?? 0) + '%').join(', '));
-  box.replaceChildren(head,
+  box.replaceChildren(top, head,
     h('div', { class: 'hero' }, ring(avg, 'big'), h('div', {}, h('h3', {}, 'Average accuracy'), h('p', {}, `Across ${list.length} reviewed game${list.length > 1 ? 's' : ''}.`)),
       h('div', { class: 'stats' }, stat(`${wdl('Win')}–${wdl('Draw')}–${wdl('Loss')}`, 'wins, draws, losses'), h('div', {}, h('strong', {}, perGame(list, slips)), h('span', {}, 'big slips a game, on average')))),
     h('div', { class: 'cards' },
@@ -528,7 +534,7 @@ function guided() {
   const strip = h('div', { class: 'stops', role: 'group', 'aria-label': 'Key moments' }, stops.map((p, i) => h('button', { id: 'stop-' + i, 'aria-current': i === S.stop || null, class: S.seen.has(p) ? 'seen' : null, 'aria-label': `Move ${recs[p].no}, ${R.RATINGS[recs[p].rating].label}`, onclick: () => startStop(i) }, `${recs[p].no}${recs[p].color === 'w' ? '' : '…'} `, mark(recs[p].rating))));
   if (S.stop >= stops.length) {
     const top = Object.entries(S.rev.themes).sort((a, b) => b[1] - a[1]).slice(0, 3);
-    return [strip, h('h2', {}, 'Take these into your next game'), themeBars(top), h('div', { class: 'acts' }, btn('again', 'Go through them again', () => startStop(0)), btn('another', 'Review another game', () => leave(), 'main'), btn('to-progress', 'See how I play', () => leave('progress')))];
+    return [strip, h('h2', {}, 'Take these into your next game'), themeBars(top), h('div', { class: 'acts' }, btn('again', 'Go through them again', () => startStop(0)), btn('another', 'Review another game', () => leave(), 'main'), btn('to-progress', 'See how I play', () => { deeds = false; leave('progress'); }))];
   }
   if (away()) return [strip, lookingBack(S.quiz.phase === 'done' ? `Back to move ${curStop().no}` : 'Back to the question')];
   const rec = curStop(), q = S.quiz, v = R.voice(rec.color, S.rev.side, S.rev), bestU = rec.E.lines[0].pv[0], last = S.stop === stops.length - 1;
@@ -844,7 +850,7 @@ const boot = async d => {
 hot?.ready ? hot.ready(boot) : boot(hot?.data);
 // Playing a friend: the button at home, and links that carry an invite code.
 $('with-friend').onclick = () => { parts.pr = 'Play a friend'; leave('practice'); };
-$('with-mini').onclick = () => { parts.pr = 'Minigames'; leave('practice'); };
+$('with-mini').onclick = () => { leave('mini'); };
 if (practice.friend.offered()) {
   const join = () => { if (/[#&]join=/i.test(location.hash)) { leave('practice'); practice.friend.invited(); } }; addEventListener('hashchange', join); setTimeout(join);
 }

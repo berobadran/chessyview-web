@@ -69,13 +69,13 @@ export function mobile({ $, h, prefs, store, isExample, points }) {
     cards.forEach((c, i) => c.hidden = names[i] !== now); box.querySelector('.pagehead').after(row);
   };
   const watch = (id, key, short) => new MutationObserver(() => { if (!$(id).querySelector('.parts')) pickPart($(id), key, short); }).observe($(id), { childList: true });
-  watch('pr-list', 'pr', { 'Learn with the coach': 'Coach', 'From your games': 'Your games', 'Puzzle library': 'Puzzles', 'Play a bot': 'Bots', 'Play a friend': 'Friend', Minigames: 'Minigames', 'Your bot games': 'History' });
+  watch('pr-list', 'pr', { 'Learn with the coach': 'Coach', 'From your games': 'Your games', 'Puzzle library': 'Puzzles', 'Play a bot': 'Bots', 'Play a friend': 'Friend', 'Your bot games': 'History' });
 
   /* Which screen this is */
-  const NAMES = { games: 'My games', progress: 'How I play', openings: 'Openings', practice: 'Practice', busy: 'Reviewing' };
+  const NAMES = { games: 'My games', progress: 'My games', mini: 'Minigames', openings: 'Openings', practice: 'Practice', busy: 'Reviewing' };
   let seen = '';
   function sync() {
-    const v = body.dataset.view, drill = v === 'openings' && !$('drill').hidden, play = v === 'practice' && !$('pr-play').hidden, focus = v === 'review' || v === 'busy' || drill || play;
+    const v = body.dataset.view, drill = v === 'openings' && !$('drill').hidden, play = (v === 'practice' || v === 'mini') && !$('pr-play').hidden, focus = v === 'review' || v === 'busy' || drill || play;
     root.classList.toggle('focus', focus);
     title.textContent = v === 'review' ? $('game-title').querySelector('b')?.textContent || 'Review' : drill ? $('drill-name').querySelector('b')?.textContent : play ? $('pr-name').querySelector('b')?.textContent : NAMES[v] || '';
     // New text starts at its beginning; stepping through one lesson stays put.

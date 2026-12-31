@@ -14,7 +14,7 @@ const arenaOf = m => m.game.mode === 'duel', NAME = { mask: MEMORY, duel: ARENA 
 const clean = s => typeof s === 'string' ? s.replace(/[\p{C}"\\\[\]]/gu, '').trim().slice(0, 24) : '';
 const other = s => (s === 'h' ? 'g' : 'h'), PING = 20000;
 
-export function friends({ $, h, btn, card, prefs, open, board, show, review, list, now }) {
+export function friends({ place, $, h, btn, card, prefs, open, board, show, review, list, now }) {
   const all = () => prefs.get().friends || [], me = () => { let { me: id } = prefs.get(); if (!id) { id = newCode(); prefs.set({ ...prefs.get(), me: id }); } return id; };
   const past = () => prefs.get().friendGames || [];
   const save = m => prefs.set({ ...prefs.get(), friends: [m, ...all().filter(x => x.code !== m.code)].slice(0, 12) });
@@ -119,6 +119,7 @@ export function friends({ $, h, btn, card, prefs, open, board, show, review, lis
     const again = () => change({ n: m.game.n + 1, r: 0, white: other(m.game.white), moves: [], spent: [], end: null, looks: {}, duel: null });
 
     function draw() {
+      if (m.game && now() === D) place(m.game.mode);
       if (shut) return; if (duel() && m.friend) ring.follow(m.game, now() === D && !taken && !m.old); if (now() !== D || ring.busy) return;
       if (m.friend && m.game?.mode && prefs.get().mini !== m.game.mode) prefs.set({ ...prefs.get(), mini: m.game.mode, ...(arenaOf(m) && { arenaBot: false }) });  // so it's in sight the next time
       const g = m.game, fightOn = pending(g), state = !up ? h('p', { class: 'near off' }, asked && Date.now() - asked > 12000 ? 'No connection yet. Check your internet; it keeps trying.' : 'Connecting…') : null;
@@ -138,7 +139,7 @@ export function friends({ $, h, btn, card, prefs, open, board, show, review, lis
         return show('Join a friend', pretty(m.code), h('h2', {}, seats.h ? 'Joining…' : 'Looking for your friend’s game'), h('p', { class: 'code' }, pretty(m.code)), h('p', {}, up && Date.now() - asked > 9000 ? 'No game with this code yet. Check the code with your friend, or keep this open until they start it.' : 'This takes a few seconds.'), state, h('div', { class: 'acts' }, btn('fr-cancel', 'Cancel', leave, 'quiet')));
       }
       if (!m.friend || !g) return m.seat === 'g' ? show('Join a friend', pretty(m.code), h('h2', {}, 'Joining…'), state, h('div', { class: 'acts' }, btn('fr-cancel', 'Cancel', leave, 'quiet')))
-        : show('Play a friend', pretty(m.code), h('h2', {}, 'Invite your friend'), h('p', { class: 'code', id: 'fr-shown' }, pretty(m.code)), h('p', {}, `${g.mode ? NAME[g.mode] + '. ' : ''}${g.time ? `${label(g.time)} for each player. ` : ''}Send the link, or have your friend type this code under Practice, ${g.mode ? 'Minigames' : 'Friend'}. The game starts here as soon as they join.`), state, copied && h('p', { role: 'status' }, copied), h('div', { class: 'acts' }, navigator.share && btn('fr-share', 'Send the link', share, 'main'), btn('fr-copy', 'Copy the link', copy, navigator.share ? '' : 'main'), btn('fr-cancel', 'Cancel', leave, 'quiet')));
+        : show('Play a friend', pretty(m.code), h('h2', {}, 'Invite your friend'), h('p', { class: 'code', id: 'fr-shown' }, pretty(m.code)), h('p', {}, `${g.mode ? NAME[g.mode] + '. ' : ''}${g.time ? `${label(g.time)} for each player. ` : ''}Send the link, or have your friend type this code under ${g.mode ? 'Minigames' : 'Practice, Friend'}. The game starts here as soon as they join.`), state, copied && h('p', { role: 'status' }, copied), h('div', { class: 'acts' }, navigator.share && btn('fr-share', 'Send the link', share, 'main'), btn('fr-copy', 'Copy the link', copy, navigator.share ? '' : 'main'), btn('fr-cancel', 'Cancel', leave, 'quiet')));
       const a = offer(), w = waiting(), who = pal(m), sans = h2.map(m => m.san);
       const strip = sans.length && !arena && !(masked() && !r) ? h('div', { class: 'line played' }, sans.map((s, i) => h('button', { disabled: true, 'aria-current': i === sans.length - 1 || null }, (i % 2 ? '' : i / 2 + 1 + '. ') + s))) : null;
       const box = a && h('section', { class: 'offer', role: 'status' }, h('p', {}, a.k === 'draw' ? `${who} offers a draw.` : a.k === 'back' ? `${who} asks to take back the last move.` : `${who} wants to play again.`), h('div', { class: 'two-acts' }, btn('fr-yes', { draw: 'Accept the draw', back: 'Allow it', again: 'Play again' }[a.k], () => accept(a), 'main'), btn('fr-no', a.k === 'again' ? 'Not now' : 'Decline', () => { m.no = a.id; publish(); draw(); })));

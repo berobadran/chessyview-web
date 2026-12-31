@@ -1,7 +1,7 @@
 // The fight itself, as pure whole-number arithmetic: the same buttons give the same fight on every phone, which is what lets two phones share one.
 // Positions are in 1/256 of a pixel and time is in frames, 60 a second. Fighter 0 is always the attacker and starts on the left.
 import { BODY, REACH, TALLNESS } from './boxes.js';
-export const REV = 4, STAGE = 560, VIEW = 320, HZ = 60, ROUND = 60, FULL = 1000;
+export const REV = 5, STAGE = 560, VIEW = 320, HZ = 60, ROUND = 60, FULL = 1000;
 export const L = 1, R = 2, U = 4, D = 8, HP = 16, LP = 32, BL = 64, HK = 128, LK = 256, QUIT = 512, HIT = HP | LP | HK | LK;
 // What a fighter can be doing.
 export const A = { IDLE: 0, WALK: 1, BACK: 2, CROUCH: 3, AIR: 4, LAND: 5, BLOCK: 6, LOW: 7, ATK: 8, SPEC: 9, HURT: 10, FALL: 11, DOWN: 12, RISE: 13, ICE: 14, GUARD: 15, DIZZY: 16, THROW: 17, HELD: 18, WIN: 19 };
@@ -23,40 +23,41 @@ export const MOVES = {
 };
 export const KEYS = Object.keys(MOVES), M = Object.fromEntries(KEYS.map((k, i) => [k, i])), LIST = KEYS.map(k => MOVES[k]);
 
-// Special moves: q is what the thumb does first (D down, F toward the opponent, B away from them), b the button that ends it.
+// Special moves: q is what the thumb does first (D down, F toward the opponent, B away from them), b the button that ends it. No two fighters share one.
+// k is how it works, s when it starts, rec how long they stand open afterwards, d the damage out of 100, fx as above or 4 freezes, 5 hauls in, 6 dazes.
 export const CAST = [
   { id: 'gnash', specials: [
-    { n: 'Bone shard', q: 'DB', b: HP, k: 'shot', s: 13, rec: 20, v: 1400, d: 9, fx: 0, y: 62 },
-    { n: 'Blade storm', q: 'BF', b: LP, k: 'flurry', s: 8, len: 42, rec: 16, v: 300, d: 3, every: 8, reach: 50 },
-    { n: 'Horn charge', q: 'FF', b: HK, k: 'rush', s: 9, len: 24, rec: 14, v: 1350, d: 11, y1: 30, y2: 74 }] },
+    { n: 'Bone shard', q: 'DB', b: HP, k: 'shot', s: 13, rec: 20, v: 260, acc: 95, top: 2900, d: 8, fx: 0, y: 66 },
+    { n: 'Blade storm', q: 'BF', b: LP, k: 'flurry', s: 9, len: 36, rec: 18, v: 300, d: 3, every: 10 },
+    { n: 'Horn charge', q: 'FF', b: HK, k: 'rush', s: 10, len: 24, rec: 18, v: 1350, d: 10, fx: 2 }] },
   { id: 'rime', specials: [
-    { n: 'Ice breath', q: 'DF', b: LP, k: 'shot', s: 16, rec: 22, v: 1050, d: 2, fx: 4, y: 60 },
-    { n: 'Frost slide', q: 'BF', b: LK, k: 'rush', s: 6, len: 24, rec: 16, v: 1420, d: 9, y1: 0, y2: 26, low: 1 },
-    { n: 'Icicle rise', q: 'DB', b: HP, k: 'rise', s: 5, rec: 20, v: 420, up: 1950, d: 13 }] },
+    { n: 'Ice breath', q: 'DF', b: LP, k: 'cone', s: 15, len: 18, rec: 18, d: 3, fx: 4, reach: 112 },
+    { n: 'Frost slide', q: 'BF', b: LK, k: 'rush', s: 6, len: 24, rec: 16, v: 1420, d: 9, fx: 3 },
+    { n: 'Glacier', q: 'DB', b: HP, k: 'pillar', s: 15, len: 7, rec: 27, d: 13, fx: 2, at: 66, half: 28 }] },
   { id: 'tempest', specials: [
-    { n: 'Lightning', q: 'DF', b: LP, k: 'shot', s: 11, rec: 18, v: 2100, d: 9, fx: 0, y: 64 },
-    { n: 'Storm flight', q: 'FF', b: HK, k: 'rush', s: 11, len: 34, rec: 18, v: 1750, d: 12, y1: 40, y2: 84, fly: 1 },
-    { n: 'Blink', q: 'DB', b: LK, k: 'port', s: 7, rec: 3, d: 0 }] },
+    { n: 'Sky bolt', q: 'DF', b: LP, k: 'sky', s: 28, aim: 12, len: 4, rec: 15, d: 13, fx: 1, half: 17 },
+    { n: 'Storm flight', q: 'FF', b: HK, k: 'rush', s: 11, len: 34, rec: 18, v: 1750, d: 13, fx: 1, fly: 1 },
+    { n: 'Blink', q: 'DB', b: LK, k: 'blink', s: 7, rec: 11, d: 7, fx: 1, far: 130 }] },
   { id: 'ember', specials: [
     { n: 'Fireball', q: 'DF', b: HP, k: 'shot', s: 13, rec: 20, v: 1300, d: 10, fx: 0, y: 62 },
-    { n: 'Low ember', q: 'DF', b: LK, k: 'shot', s: 11, rec: 19, v: 1150, d: 8, fx: 3, y: 16 },
+    { n: 'Wildfire', q: 'DF', b: LK, k: 'shot', s: 11, rec: 19, v: 1000, d: 8, fx: 3, y: 14 },
     { n: 'Phoenix rise', q: 'DB', b: HP, k: 'rise', s: 4, rec: 24, v: 620, up: 2100, d: 14 }] },
   { id: 'dredge', specials: [
     { n: 'Chain haul', q: 'BF', b: LP, k: 'shot', s: 15, rec: 26, v: 1900, d: 5, fx: 5, y: 62 },
     { n: 'Cursed skull', q: 'DF', b: HK, k: 'shot', s: 16, rec: 20, v: 900, up: 960, g: 62, d: 12, fx: 1, y: 74 },
-    { n: 'Ghost step', q: 'DB', b: HP, k: 'port', s: 10, rec: 16, d: 9 }] },
+    { n: 'Anchor swing', q: 'DB', b: HP, k: 'whirl', s: 12, len: 32, rec: 18, d: 7, reach: 64 }] },
   { id: 'mire', specials: [
-    { n: 'Venom spit', q: 'DF', b: HP, k: 'shot', s: 11, rec: 19, v: 1150, up: 700, g: 46, d: 9, fx: 0, y: 74 },
-    { n: 'Plague orb', q: 'BF', b: HP, k: 'shot', s: 17, rec: 18, v: 480, d: 3, fx: 6, y: 58 },
-    { n: 'Serpent roll', q: 'BF', b: LK, k: 'rush', s: 8, len: 28, rec: 16, v: 1300, d: 10, y1: 0, y2: 46 }] },
+    { n: 'Venom spit', q: 'DF', b: HP, k: 'shot', s: 11, rec: 19, v: 1150, up: 700, g: 46, d: 8, fx: 0, y: 74, pool: 120 },
+    { n: 'Plague cloud', q: 'BF', b: HP, k: 'shot', s: 17, rec: 18, v: 480, d: 3, fx: 6, y: 58 },
+    { n: 'Serpent roll', q: 'BF', b: LK, k: 'rush', s: 8, len: 28, rec: 16, v: 1300, d: 10, fx: 1, back: 900 }] },
   { id: 'akuro', specials: [
-    { n: 'Spirit blade', q: 'BF', b: HP, k: 'shot', s: 12, rec: 24, v: 1650, d: 10, fx: 1, y: 64 },
-    { n: 'Earth breaker', q: 'DB', b: LK, k: 'slam', s: 22, rec: 22, d: 11, reach: 170 },
-    { n: 'Rising blade', q: 'FF', b: HK, k: 'rise', s: 7, rec: 24, v: 1000, up: 1800, d: 12 }] },
+    { n: 'Returning blade', q: 'BF', b: HP, k: 'shot', s: 12, rec: 22, v: 1900, d: 10, fx: 1, y: 64, turn: 70 },
+    { n: 'Earth breaker', q: 'DB', b: LK, k: 'slam', s: 22, rec: 22, d: 11, reach: 150 },
+    { n: 'Silent cut', q: 'FF', b: HK, k: 'cut', s: 15, len: 6, wait: 11, rec: 20, v: 6000, d: 13 }] },
   { id: 'umbra', specials: [
-    { n: 'Shadow orb', q: 'DB', b: HP, k: 'shot', s: 14, rec: 18, v: 800, d: 9, fx: 0, y: 60, seek: 1 },
-    { n: 'Vanish', q: 'DB', b: LK, k: 'port', s: 9, rec: 14, d: 8 },
-    { n: 'Grave hands', q: 'DF', b: LK, k: 'slam', s: 24, rec: 20, d: 9, reach: 600, under: 1 }] },
+    { n: 'Shadow orb', q: 'DB', b: HP, k: 'shot', s: 14, rec: 18, v: 850, d: 10, fx: 0, y: 60, seek: 1 },
+    { n: 'Vanish', q: 'DB', b: LK, k: 'port', s: 9, rec: 13, d: 10 },
+    { n: 'Grave hands', q: 'DF', b: LK, k: 'slam', s: 24, rec: 20, d: 10, reach: 600, under: 1 }] },
 ];
 
 // a, b: who fights. pa, pb: how hard they hit, 100 being a pawn.
@@ -129,7 +130,7 @@ function pose(s, o) {
     case A.CROUCH: return t > 1 ? 'crouch' : 'idle'; case A.AIR: return t < 9 ? 'up' : 'tuck'; case A.BLOCK: return 'block'; case A.LOW: return t > 1 ? 'lowblock' : 'crouch';
     case A.GUARD: return s[o + LOW] ? 'lowblock' : 'block'; case A.HURT: return s[o + LOW] ? 'gut' : 'hurt'; case A.FALL: return 'fall'; case A.ICE: return 'hurt'; case A.DIZZY: return s[o + MV] === 1 && t < 24 ? 'gut' : 'dizzy'; case A.THROW: return 'grab'; case A.WIN: return 'win';
     case A.ATK: { const m = LIST[s[o + MV]]; return t >= m.start && t < m.start + lasts(m) ? m.pose : s[o + MV] >= M.jp ? 'tuck' : s[o + LOW] ? 'crouch' : 'idle'; }
-    case A.SPEC: { const m = special(s, o); return m.k === 'rush' && t >= m.s && t < m.s + m.len + 3 ? dashing(s, o) : m.k === 'flurry' && t >= m.s ? 'flur1' : m.k === 'rise' && t > m.s && t < 200 ? 'uphit' : m.k === 'slam' && t > m.s - 4 && t < m.s + 10 ? 'pound' : 'idle'; }
+    case A.SPEC: { const m = special(s, o); return m.k === 'rush' && t >= m.s && t < m.s + m.len + 3 ? dashing(s, o) : m.k === 'flurry' && t >= m.s ? 'flur1' : m.k === 'rise' && t > m.s && t < 200 ? 'uphit' : m.k === 'slam' && t > m.s - 4 && t < m.s + 10 ? m.under ? 'summon' : 'pound' : m.k === 'cut' ? t < m.s ? 'iai0' : 'iai' : m.k === 'whirl' && t >= m.s ? 'whirl' : m.k === 'pillar' && t >= m.s ? 'lift' : 'idle'; }
     default: return 'idle';
   }
 }
@@ -147,6 +148,8 @@ function meets(s, limb, ax, ay, dir, b) {
   return false;
 }
 const touch = (s, a, b, name) => meets(s, looks(s, a, name, REACH), s[a + X], s[a + Y], s[a + DIR], b);
+// The same for an attack that fills a place: this far to both sides of x, from the ground up to that many steps.
+const fills = (s, b, x, half, steps) => meets(s, Array(steps).fill(half * 2), x - half * P, 0, 1, b);
 // How close two of them can stand: trunk against trunk.
 const TRUNK = CAST.map(c => { const l = BODY[c.id].idle.filter(Boolean).map(w => w[1]).sort((x, y) => x - y); return l[l.length >> 1]; });
 const room = (s, a, b) => (TRUNK[s[a + WHO]] + TRUNK[s[b + WHO]] + 2) * P;
@@ -177,7 +180,7 @@ function spec(s, a, b, m, t, dir, fall, idle, say) {
     if (t > m.s + m.rec) idle();
   } else if (m.k === 'rush') {
     if (t === m.s) { s[a + VX] = dir * m.v; say('dash', a); }
-    if (t > m.s && t <= m.s + m.len && !s[a + HITS] && touch(s, a, b, dashing(s, a))) { s[a + HITS] = 1; const hit = strike(s, a, b, { dmg: m.d, fx: m.low ? 3 : 1, push: 3, spec: 1 }, say); s[a + VX] = hit ? dir * 260 : -dir * 420; s[a + T] = m.s + m.len; }
+    if (t > m.s && t <= m.s + m.len && !s[a + HITS] && touch(s, a, b, dashing(s, a))) { s[a + HITS] = 1; const hit = strike(s, a, b, { dmg: m.d, fx: m.fx, push: 3, spec: 1 }, say); s[a + VX] = hit ? dir * (m.back ? -m.back : 260) : -dir * 420; s[a + T] = m.s + m.len; }
     else if (t === m.s + m.len) s[a + VX] = Math.trunc(s[a + VX] / 4);
     if (t === m.s + m.len + 7) s[a + VX] = 0; if (t > m.s + m.len + m.rec) idle();
   } else if (m.k === 'flurry') {
@@ -193,6 +196,36 @@ function spec(s, a, b, m, t, dir, fall, idle, say) {
     if (t === m.s + 12) { const side = s[b + X] > s[a + X] ? 1 : -1; let x = s[b + X] + side * (room(s, a, b) + 2 * P); if (x < 22 * P || x > (STAGE - 22) * P) x = s[b + X] - side * (room(s, a, b) + 2 * P); s[a + X] = x; s[a + DIR] = s[b + X] > x ? 1 : -1; say('appear', a); }
     if (m.d && t >= m.s + 17 && t < m.s + 21 && !s[a + HITS] && touch(s, a, b, 'hp')) { s[a + HITS] = 1; strike(s, a, b, { dmg: m.d, fx: 1, push: 2, spec: 1 }, say); }
     if (t > m.s + 14 + (m.d ? 8 : 0) + m.rec) idle();
+  } else if (m.k === 'blink') {
+    if (t === m.s) { s[a + INV] = 14; say('vanish', a); }
+    if (t === m.s + 12) { s[a + X] = Math.max(22 * P, Math.min((STAGE - 22) * P, s[a + X] + dir * m.far * P)); say('appear', a); }
+    // Whoever stands where the lightning lets go of them gets the rest of it.
+    if (t >= m.s + 13 && t < m.s + 17 && !s[a + HITS] && fills(s, b, s[a + X], 26, 11)) { s[a + HITS] = 1; strike(s, a, b, { dmg: m.d, fx: m.fx, push: 2, spec: 1 }, say); }
+    if (t > m.s + 14 + m.rec) idle();
+  } else if (m.k === 'cone') {
+    // It spreads out from the mouth, and can still catch someone who walks into it.
+    const n = t - m.s; if (n === 0) say('shot', a, s[a + MV]);
+    if (n >= 0 && n < m.len && !s[a + HITS]) { const far = Math.min(m.reach, 34 + n * 10); if (meets(s, [0, 0, 0, far, far, far, far, far, far, far, far], s[a + X], s[a + Y], dir, b)) { s[a + HITS] = 1; strike(s, a, b, { dmg: m.d, fx: m.fx, push: 2, spec: 1 }, say); } }
+    if (n > m.len + m.rec) idle();
+  } else if (m.k === 'pillar') {
+    const n = t - m.s; if (n === 0) { s[a + SX] = s[a + X] + dir * m.at * P; say('ice', a); }
+    if (n >= 0 && n < m.len && !s[a + HITS] && fills(s, b, s[a + SX], m.half, 11)) { s[a + HITS] = 1; strike(s, a, b, { dmg: m.d, fx: m.fx, push: 2, big: 1, spec: 1 }, say); }
+    if (n > m.len + m.rec) idle();
+  } else if (m.k === 'sky') {
+    // The mark on the ground shows where it will come down.
+    if (t === m.aim) s[a + SX] = s[b + X]; const n = t - m.s; if (n === 0) say('thunder', a);
+    if (n >= 0 && n < m.len && !s[a + HITS] && fills(s, b, s[a + SX], m.half, 30)) { s[a + HITS] = 1; strike(s, a, b, { dmg: m.d, fx: m.fx, push: 1, spec: 1 }, say); }
+    if (n > m.len + m.rec) idle();
+  } else if (m.k === 'whirl') {
+    // Round and round overhead, on both sides. Someone standing in it is hit twice.
+    const n = t - m.s; if (n >= 0 && n < m.len) { if (n % 16 === 0) { s[a + HITS] = 0; say('whoosh', a); } if (!s[a + HITS] && n % 16 > 2) { const side = s[b + X] < s[a + X] ? -1 : 1; if (meets(s, [0, 0, 0, 0, 0, m.reach, m.reach, m.reach, m.reach, m.reach, m.reach, m.reach], s[a + X], s[a + Y], side, b)) { s[a + HITS] = 1; strike(s, a, b, { dmg: m.d, fx: n >= 16 ? 1 : 0, push: n >= 16 ? 3 : 0, spec: 1 }, say); } } }
+    if (n > m.len + m.rec) idle();
+  } else if (m.k === 'cut') {
+    // Straight past them, and the cut opens a moment later.
+    const n = t - m.s; if (n === 0) { s[a + SX] = s[a + X]; s[a + VX] = dir * m.v; s[a + INV] = m.len + 1; say('dash', a); }
+    if (n === m.len) { s[a + VX] = 0; const gone = abs(s[a + X] - s[a + SX]); if (meets(s, Array(9).fill(Math.trunc(gone / P)), s[a + SX], 0, dir, b)) s[a + HITS] = 1; }
+    if (n === m.len + m.wait && s[a + HITS] && open(s, b)) { strike(s, a, b, { dmg: m.d, fx: 1, push: 1, big: 1, spec: 1, from: s[a + SX] }, say); }
+    if (n > m.len + m.wait + m.rec) idle();
   } else if (m.k === 'slam') {
     if (t === m.s) { say('quake', a); if (!air(s, b) && open(s, b) && abs(s[a + X] - s[b + X]) < m.reach * P) strike(s, a, b, { dmg: m.d, fx: m.under ? 1 : 3, push: 1, spec: 1 }, say); }
     if (t > m.s + m.rec) idle();
@@ -201,10 +234,15 @@ function spec(s, a, b, m, t, dir, fall, idle, say) {
 const BALL = [6, 6];  // what flies is about 16 high, and its middle is where it's drawn
 function flying(s, a, b, say) {
   if (!s[a + SHOT]) return; const m = CAST[s[a + WHO]].specials[s[a + SFX]], t = ++s[a + ST];
-  s[a + SX] += s[a + SVX]; s[a + SY] += s[a + SVY]; if (m.g) s[a + SVY] -= m.g;
+  // Venom that hits the ground stays there for a while and burns whoever stands in it.
+  if (s[a + SHOT] === 2) { if (t > m.pool) s[a + SHOT] = 0; else if (t % 34 === 6 && fills(s, b, s[a + SX], 24, 1)) strike(s, a, b, { dmg: 3, push: 0, spec: 1, from: s[a + SX] }, say); return; }
+  s[a + SX] += s[a + SVX]; s[a + SY] += s[a + SVY]; if (m.acc && abs(s[a + SVX]) < m.top) s[a + SVX] += Math.sign(s[a + SVX]) * m.acc;
+  // The blade slows down, turns round and comes home.
+  if (m.turn) { const home = s[a + X] > s[a + SX] ? 1 : -1; if (t > 10) { s[a + SVX] += home * m.turn; if (abs(s[a + SVX]) > m.v) s[a + SVX] = home * m.v; } if (t > 24 && abs(s[a + X] - s[a + SX]) < 12 * P) { s[a + SHOT] = 0; return; } }
+  if (m.g) s[a + SVY] -= m.g;
   if (m.seek && t < 90) { const aim = s[b + Y] + 44 * P; s[a + SVY] += Math.sign(aim - s[a + SY]) * 14; if (s[a + SVY] > 420) s[a + SVY] = 420; if (s[a + SVY] < -420) s[a + SVY] = -420; }
-  if (s[a + SX] < -20 * P || s[a + SX] > (STAGE + 20) * P || s[a + SY] < 0 || t > 240) { if (s[a + SY] < 0) say('splash', a); s[a + SHOT] = 0; return; }
-  const o = b; if (s[o + SHOT] && abs(s[a + SX] - s[o + SX]) < 16 * P && abs(s[a + SY] - s[o + SY]) < 18 * P) { s[a + SHOT] = s[o + SHOT] = 0; say('clash', a); return; }
+  if (s[a + SX] < -20 * P || s[a + SX] > (STAGE + 20) * P || s[a + SY] < 0 || t > 240) { if (s[a + SY] < 0) { say('splash', a); if (m.pool && s[a + SX] > 0 && s[a + SX] < STAGE * P) { s[a + SHOT] = 2; s[a + SY] = 0; s[a + ST] = 0; return; } } s[a + SHOT] = 0; return; }
+  const o = b; if (s[o + SHOT] === 1 && abs(s[a + SX] - s[o + SX]) < 16 * P && abs(s[a + SY] - s[o + SY]) < 18 * P) { s[a + SHOT] = s[o + SHOT] = 0; say('clash', a); return; }
   if (meets(s, BALL, s[a + SX], s[a + SY] - TALLNESS * P, Math.sign(s[a + SVX]) || 1, b)) { s[a + SHOT] = 0; strike(s, a, b, { dmg: m.d, fx: m.fx, push: 3, spec: 1, from: s[a + SX] - s[a + SVX] * 4 }, say); }
 }
 
@@ -225,7 +263,7 @@ export function step(s, i0, i1, say = hush) {
   moving(s, first[0], first[1], tell); moving(s, first[1], first[0], tell); flying(s, first[0], first[1], tell); flying(s, first[1], first[0], tell);
   // Nobody walks through anybody, out of the arena or off the screen.
   const wall = o => { s[o + X] = Math.max(20 * P, Math.min((STAGE - 20) * P, s[o + X])); };
-  const solid = o => s[o + ACT] !== A.DOWN && s[o + ACT] !== A.FALL && s[o + ACT] !== A.HELD && !(s[o + ACT] === A.SPEC && special(s, o).k === 'port');
+  const solid = o => s[o + ACT] !== A.DOWN && s[o + ACT] !== A.FALL && s[o + ACT] !== A.HELD && !(s[o + ACT] === A.SPEC && ['port', 'blink', 'cut'].includes(special(s, o).k));
   wall(a); wall(b); const gap = s[b + X] - s[a + X], near = room(s, a, b);
   if (abs(gap) < near && abs(s[a + Y] - s[b + Y]) < 58 * P && solid(a) && solid(b)) { const n = (near - abs(gap)) >> 1, d = gap > 0 || !gap && s[a + DIR] > 0 ? 1 : -1; s[a + X] -= d * n; s[b + X] += d * n; for (const [o, x, e] of [[a, b, 1], [b, a, -1]]) { const p = s[o + X]; wall(o); if (p !== s[o + X]) s[x + X] = s[o + X] + e * d * near; } wall(a); wall(b); }
   const far = (VIEW - 44) * P, g2 = s[b + X] - s[a + X]; if (abs(g2) > far) { const n = (abs(g2) - far + 1) >> 1, d = Math.sign(g2); s[a + X] += d * n; s[b + X] -= d * n; }

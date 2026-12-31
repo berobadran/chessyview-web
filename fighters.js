@@ -1,6 +1,7 @@
 // The fighters: photographed frame by frame, then drawn as small pictures. art/ holds one sheet for each of them, atlas.js says where every frame is.
 import { A, G, f as S, SIZE, CAST, KEYS, LIST, M, special } from './brawl.js';
 import { ATLAS } from './atlas.js';
+import { FX } from './fxatlas.js';
 import { FACES } from './heads.js';
 import { source } from './art.js';
 
@@ -25,12 +26,18 @@ export function posing(s, a) {
     case A.ATK: { const k = KEYS[s[a + S.MV]], [x, y, hit, end] = NORMAL[k], m = LIST[s[a + S.MV]]; return s[a + S.MV] >= M.jp ? [x, y, clamp(t / 4), hit] : swing(x, y, m.start, m.on, m.rec, hit, end, low ? 'crouch' : 'idle'); }
     case A.SPEC: {
       const m = special(s, a), id = CAST[s[a + S.WHO]].id;
-      if (m.k === 'shot') { const spit = id === 'mire' && m.n[0] === 'V' || id === 'rime', one = id === 'akuro' || id === 'dredge', y = m.y < 30 ? 'jab' : spit ? 'breath' : one ? 'hp' : 'cast'; return swing(m.y < 30 ? 'crouch' : one ? 'hp0' : 'cast0', y, m.s, 5, m.rec, y === 'cast' ? 'nf' : spit ? '' : 'n'); }
+      if (m.k === 'shot') { const spit = id === 'mire' && m.n[0] === 'V', one = id === 'akuro' || id === 'dredge', y = m.y < 30 ? 'jab' : id === 'gnash' ? 'hurl' : spit ? 'breath' : one ? 'hp' : 'cast'; return swing(m.y < 30 ? 'crouch' : id === 'gnash' ? 'hurl0' : one ? 'hp0' : 'cast0', y, m.s, 5, m.rec, y === 'cast' ? 'nf' : spit ? '' : 'n'); }
+      if (m.k === 'cone') return t < m.s ? ['idle', 'cast0', clamp(t / 7)] : t < m.s + m.len ? ['breath', 'breath', 0] : ['breath', 'idle', ease(clamp((t - m.s - m.len) / m.rec))];
+      if (m.k === 'pillar') return t < m.s - 4 ? ['idle', 'lift0', clamp(t / 6)] : t < m.s ? ['lift0', 'lift', clamp((t - m.s + 5) / 4)] : t < m.s + m.len + 8 ? ['lift', 'lift', 0] : ['lift', 'idle', ease(clamp((t - m.s - m.len - 8) / (m.rec - 8)))];
+      if (m.k === 'sky') return t < m.s - 4 ? ['idle', 'sky0', clamp(t / 9)] : t < m.s ? ['sky0', 'sky', clamp((t - m.s + 5) / 4)] : ['sky', 'idle', ease(clamp((t - m.s - 9) / (m.rec - 6)))];
+      if (m.k === 'whirl') return t < m.s ? ['idle', 'whirl', clamp(t / 8)] : t < m.s + m.len ? ['whirl', 'whirl2', .5 + .5 * [0, 1, 0, -1][((t - m.s) >> 2) & 3]] : ['whirl', 'idle', ease(clamp((t - m.s - m.len) / m.rec))];
+      if (m.k === 'cut') return t < m.s ? ['idle', 'iai0', clamp(t / 6)] : t < m.s + m.len + m.wait + 6 ? ['iai', 'iai', 0] : ['iai', 'idle', ease(clamp((t - m.s - m.len - m.wait - 6) / (m.rec - 6)))];
+      if (m.k === 'blink') return t < m.s + 13 ? ['idle', 'crouch', clamp(t / m.s)] : ['crouch', 'idle', clamp((t - m.s - 13) / 6)];
       if (m.k === 'flurry') return t < m.s ? ['idle', 'flur1', t / m.s, 'n'] : t < m.s + m.len ? ((t - m.s) >> 2) & 1 ? ['flur1', 'flur1', 0, 'nf'] : ['flur2', 'flur2', 0, 'nf'] : ['flur1', 'idle', clamp((t - m.s - m.len) / 12)];
-      if (m.k === 'rush') { const y = m.y2 < 30 ? 'slide' : m.fly ? 'fly' : id === 'mire' ? 'roll' : 'charge'; return t < m.s ? ['idle', y === 'fly' ? 'cast0' : 'crouch', clamp(t / m.s)] : t < m.s + m.len + 3 ? [y, y, 0, '', y === 'roll' ? Math.floor(t / 2) * -36 : 0] : [y === 'roll' || y === 'fly' ? 'land' : y, 'idle', ease(clamp((t - m.s - m.len - 3) / 12))]; }
-      if (m.k === 'rise') return t < m.s ? ['idle', 'up0', clamp(t / m.s)] : t > 199 ? ['land', 'idle', clamp((t - 200) / m.rec)] : t < m.s + 16 ? ['uphit', 'uphit', 0, 'n'] : ['uphit', 'tuck', clamp((t - m.s - 16) / 9)];
+      if (m.k === 'rush') { const y = id === 'rime' ? 'slide' : m.fly ? 'fly' : id === 'mire' ? 'roll' : 'charge'; return t < m.s ? ['idle', y === 'fly' ? 'cast0' : 'crouch', clamp(t / m.s)] : t < m.s + m.len + 3 ? [y, y, 0, '', y === 'roll' ? Math.floor(t / 2) * -36 : 0] : [y === 'roll' || y === 'fly' ? 'land' : y, 'idle', ease(clamp((t - m.s - m.len - 3) / 12))]; }
+      if (m.k === 'rise') return t < m.s ? ['idle', 'up0', clamp(t / m.s)] : t > 199 ? ['land', 'idle', clamp((t - 200) / m.rec)] : t < m.s + 9 ? ['uphit', 'uphit', 0, 'n'] : t < m.s + 24 ? ['uphit', 'soar', clamp((t - m.s - 9) / 4)] : ['soar', 'tuck', clamp((t - m.s - 24) / 7)];
       if (m.k === 'port') return t < m.s + 13 ? ['idle', 'crouch', clamp(t / m.s)] : m.d ? t < m.s + 17 ? ['crouch', 'hp0', clamp((t - m.s - 12) / 5)] : ['hp', 'idle', ease(clamp((t - m.s - 24) / m.rec)), 'n'] : ['crouch', 'idle', clamp((t - m.s - 13) / 6)];
-      return t < m.s - 5 ? ['idle', 'pound0', clamp(t / 9)] : t < m.s ? ['pound0', 'pound', clamp((t - m.s + 5) / 4)] : ['pound', 'idle', ease(clamp((t - m.s - 10) / (m.rec - 10)))];
+      const [u, v] = m.under ? ['summon0', 'summon'] : ['pound0', 'pound']; return t < m.s - 5 ? ['idle', u, clamp(t / 9)] : t < m.s ? [u, v, clamp((t - m.s + 5) / 4)] : [v, 'idle', ease(clamp((t - m.s - 10) / (m.rec - 10)))];
     }
     default: return two('idle', 'idle2', (F + (a ? 20 : 0)) / 13);
   }
@@ -62,6 +69,15 @@ export function frame(id, [x, y, k = 0, , spin = 0]) {
 }
 // Draws a fighter with the feet at 0, 0.
 export function man(x, id, alt, pose, dx = 0, dy = 0) { const p = warm(id, alt).sheet; if (!p) return null; const r = ATLAS[id][frame(id, pose)]; x.drawImage(p, r[0], r[1], r[2], r[3], dx - r[4] / DENSE, dy - r[5] / DENSE, r[2] / DENSE, r[3] / DENSE); return r; }
+// The effects: painted, like the fighters, and kept on one sheet. A second fighter of the same kind has them in the other colour.
+export function warmFx(id, alt) { const k = 'fx' + (alt ? id : ''); if (!sheets.has(k)) { const p = picture('fx.webp').then(i => (p.sheet = alt ? recolour(i, id) : i)); p.catch(() => sheets.delete(k)); sheets.set(k, p); } return sheets.get(k); }
+export const many = name => FX[name].length;
+export function effect(x, id, alt, name, n, px, py, turn = 0) {
+  const p = warmFx(id, alt).sheet, l = FX[name]; if (!p) return; const r = l[Math.max(0, Math.floor(n)) % l.length], X = Math.round(px * DENSE) / DENSE, Y = Math.round(py * DENSE) / DENSE;
+  if (turn) { x.save(); x.translate(X, Y); x.rotate(turn); x.drawImage(p, r[0], r[1], r[2], r[3], -r[4] / DENSE, -r[5] / DENSE, r[2] / DENSE, r[3] / DENSE); x.restore(); } else x.drawImage(p, r[0], r[1], r[2], r[3], X - r[4] / DENSE, Y - r[5] / DENSE, r[2] / DENSE, r[3] / DENSE);
+}
+// The part of an upright effect that has come out of the ground so far: up goes from 0 to 1.
+export function growing(x, id, alt, name, n, px, py, up) { const p = warmFx(id, alt).sheet, l = FX[name]; if (!p || up <= 0) return; const r = l[n % l.length], hi = Math.max(1, Math.round(r[5] * Math.min(1, up))); x.drawImage(p, r[0], r[1], r[2], hi, Math.round(px * DENSE - r[4]) / DENSE, Math.round(py * DENSE - hi) / DENSE, r[2] / DENSE, hi / DENSE); }
 // The pixels of one frame, for the ending in which the loser falls apart.
 export function pixels(id, alt, pose, step = 3) {
   const p = warm(id, alt).sheet, r = ATLAS[id][frame(id, pose)]; if (!p) return []; const c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true }), l = []; c.width = r[2]; c.height = r[3]; x.drawImage(p, r[0], r[1], r[2], r[3], 0, 0, r[2], r[3]); const d = x.getImageData(0, 0, r[2], r[3]).data;

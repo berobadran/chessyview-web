@@ -3,6 +3,7 @@ import { Chess } from './vendor/chess.js';
 import { sharedBoard, timePicker, clockface, canMate, label } from './shared.js';
 import { countdown, lookLine, lookButton, LOOK, NAME as MEMORY } from './cipher.js';
 import { ARENA, bouts, told } from './duel.js';
+import { earn, applied } from './deeds.js';
 import { win } from './sound.js';
 import { connect, newCode, tidy, pretty } from './wire.js';
 import { start, replay, merge, result, seatToMove, spot, behind, undone, left, pending, FREE } from './match.js';
@@ -86,6 +87,7 @@ export function friends({ $, h, btn, card, prefs, open, board, show, review, lis
       const c = colour(m), won = r.res === '1/2-1/2' ? .5 : (r.res === '1-0') === (c === 'w') ? 1 : 0, d = new Date(), date = [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')], mine = you() || 'You';
       const pgn = `[Event "${NAME[g.mode] || 'Game with a friend'}"]\n[Date "${date.join('.')}"]\n[White "${c === 'w' ? mine : pal(m)}"]\n[Black "${c === 'b' ? mine : pal(m)}"]\n[Result "${r.res}"]\n${g.time ? `[TimeControl "${g.time[0] * 60}+${g.time[1]}"]\n` : ''}\n${g.moves.map((s, i) => (i % 2 ? '' : i / 2 + 1 + '. ') + s).join(' ')} ${r.res}`;
       m.pgn = pgn; const extra = g.mode === 'duel' ? { duel: true, pgn: '' } : null; if (g.moves.length > 1) prefs.set({ ...prefs.get(), friendGames: [{ key, friend: pal(m), side: c, won, pgn, moves: Math.ceil(g.moves.length / 2), date: date.join('-'), ...extra }, ...rest].slice(0, 40) });
+      if (g.moves.length >= (g.mode === 'duel' ? 6 : 16)) { earn('friend', key); if (g.mode === 'mask') earn('mask', key); if (won === 1) earn(g.mode === 'duel' ? 'arena' : 'friendwin', key); if (!g.mode) applied(g.moves, c, 'friend' + key); }
       if (won === 1 && wonAt !== key) { wonAt = key; if (now() === D) win($('pr-board')); }
     }
     function hear(seat, n) {

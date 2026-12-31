@@ -1,4 +1,5 @@
 // The Openings section: a list of main lines by color and character, and a board to watch or practice each one.
+import { earn } from './deeds.js';
 import { Chess } from './vendor/chess.js';
 import { Chessground } from './vendor/chessground.js';
 import { listen, win } from './sound.js';
@@ -87,7 +88,7 @@ export function openingsSection({ $, h, btn, card, prefs, names, brushes, visibl
       panel.push(h('div', { class: 'acts' }, btn('d-prev', 'Back', () => { D.at = Math.max(0, D.at - 1); draw(); }), end ? btn('d-try', 'Now play it yourself', () => begin('practice'), 'main') : btn('d-next', at ? 'Next move' : 'Start', () => { D.at++; draw(); }, 'main')), strip);
     } else if (end) {
       const n = D.turns.length, good = n - D.slips.size, was = record(l.id);
-      if (!D.saved) { D.saved = true; if (good === n) win($('drill-board')); save(l.id, { best: Math.max(good, was?.best || 0), clean: was?.clean || good === n }); }
+      if (!D.saved) { D.saved = true; if (good === n) win($('drill-board')); save(l.id, { best: Math.max(good, was?.best || 0), clean: was?.clean || good === n }); earn('drill', l.id + new Date().toDateString()); if (good === n) earn('learned', l.id); }
       panel.push(coach(good === n ? 'You know this line' : `${good} of ${n} moves from memory`, 'Coach', h('p', { class: 'why' }, good === n ? 'Every move right the first time.' : `The ones to look at again: ${[...D.slips].sort((a, b) => a - b).map(num).join(', ')}.`), h('p', { class: 'fix' }, h('b', {}, 'What comes next: '), l.plan)),
         h('div', { class: 'acts' }, btn('d-again', 'Practice again', () => begin('practice'), good === n ? '' : 'main'), btn('d-list', 'Choose another line', list, good === n ? 'main' : '')), strip);
     } else {

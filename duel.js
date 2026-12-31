@@ -9,6 +9,7 @@ import { duet, line } from './duet.js';
 import { pending, replay } from './match.js';
 import { win } from './sound.js';
 import { newCode } from './wire.js';
+import { earn } from './deeds.js';
 
 export const ARENA = 'Arena chess', ARENA_RULE = 'Every kind of piece is a fighter, and the cast changes each game. When a piece attacks another, you both fight one round in the arena. If the attacker wins, it takes the piece. If the defender wins, the attacker is gone. There’s no check: beat the king to win. Play a friend, each on your own phone, or the computer.';
 export const tile = h => { const i = h('i', { class: 'face', 'aria-hidden': 'true' }); i.innerHTML = portrait('gnash'); return i; };
@@ -61,14 +62,14 @@ export function solo({ $, h, btn, prefs, open, board, show, now, list }) {
     function enter() {
       if (on || !g.duel || now() !== D) return; const x = c.find(g.duel), me = x.color === g.side ? 0 : 1; let won = null;
       const exit = () => $('pr-back').click(), fight = () => (on = arena({ exit, h, btn, me, who: [team[x.piece], team[x.captured]], types: [x.piece, x.captured], names: me ? [FOE, 'You'] : ['You', FOE], white: x.color === 'w' ? 0 : 1, stageNo: stageOf(g.code, g.n || 1, g.moves.length, COUNT), level: LEVELS[g.level][1], once: true, title: told(x, g.side, 'the computer'), text: STAKES[me], buzz: buzzer(prefs),
-        won: w => { won = w; }, closed: () => { on = null; if (won != null) { note(g.duel + (won ? '+' : '-')); g.duel = null; save(); } if (now() !== D) return; draw(); answer(1700); } }));
+        won: w => { won = w; }, closed: () => { on = null; if (won != null) { round(g.code + g.n + '.' + g.moves.length, won === (me === 0)); note(g.duel + (won ? '+' : '-')); g.duel = null; save(); } if (now() !== D) return; draw(); answer(1700); } }));
       const go = charge($('pr-board'), x, team, g.side === 'b', () => fight().loaded); on = { close: () => { go.close(); on = null; } };
     }
     function draw() {
       if (now() !== D) return; const x = c.history({ verbose: true }).at(-1), r = over(), flip = g.side === 'b', f = g.duel && c.find(g.duel), who = x && (x.color === g.side ? 'You' : 'The computer');
       board(c.fen(), { last: f ? f.lan : x?.lan, flip, mine: mine() && !r && !f, rules: c, cast: team, names: { w: flip ? FOE : 'You', b: flip ? 'You' : FOE } }); if (g.moves.length === was + 1 && x?.won != null) fallen($('pr-board'), x, team, flip); was = g.moves.length;
       const last = x && h('p', {}, `${who} ${x.won == null ? `moved ${x.from} to ${x.to}` : told(x)}.`), sub = LEVELS[g.level][0];
-      if (r) { const won = r.res === '1/2-1/2' ? .5 : (r.res === '1-0') === (g.side === 'w') ? 1 : 0; if (won === 1 && !cheered) { cheered = true; win($('pr-board')); } return show(ARENA, sub, h('h2', {}, won === 1 ? 'You beat the computer' : won ? 'A draw' : 'The computer won'), h('p', {}, r.why === 'quit' ? 'You resigned.' : r.why === 'stale' ? 'Nobody can move, so it’s a draw.' : won ? 'You beat its king in the arena.' : 'Your king lost its fight in the arena.'), h('div', { class: 'acts' }, btn('ac-again', 'Play again', () => fresh(g.side === 'w' ? 'b' : 'w'), 'main'), btn('ac-done', 'Done', list))); }
+      if (r) { const won = r.res === '1/2-1/2' ? .5 : (r.res === '1-0') === (g.side === 'w') ? 1 : 0; if (won === 1 && !cheered) { cheered = true; earn('arena', g.code + '.' + g.n); win($('pr-board')); } return show(ARENA, sub, h('h2', {}, won === 1 ? 'You beat the computer' : won ? 'A draw' : 'The computer won'), h('p', {}, r.why === 'quit' ? 'You resigned.' : r.why === 'stale' ? 'Nobody can move, so it’s a draw.' : won ? 'You beat its king in the arena.' : 'Your king lost its fight in the arena.'), h('div', { class: 'acts' }, btn('ac-again', 'Play again', () => fresh(g.side === 'w' ? 'b' : 'w'), 'main'), btn('ac-done', 'Done', list))); }
       show(ARENA, sub, h('h2', { 'aria-live': 'polite' }, f ? told(f, g.side, 'the computer') : mine() ? c.inCheck() ? 'Your move, and your king is in danger' : 'Your move' : 'The computer is thinking'), !f && (last || h('p', {}, `You have ${g.side === 'w' ? 'White' : 'Black'}. Your game is saved if you leave.`)),
         h('div', { class: 'acts' }, sure ? btn('ac-quit', 'Yes, resign', () => { quit = true; g.duel = null; clearTimeout(timer); save(); draw(); }, 'main') : btn('ac-quit', 'Resign', () => { sure = true; draw(); }, 'quiet')));
     }
@@ -76,6 +77,8 @@ export function solo({ $, h, btn, prefs, open, board, show, now, list }) {
   }
   return { menu };
 }
+// A round of a real game was fought to its end.
+export const round = (key, won) => { earn('round', key); if (won) earn('fight', key); };
 const STAKES = ['Win the round and you take it. Lose, and your piece is gone.', 'Win the round and their piece is gone. Lose, and yours is.'];
 
 /* The fights of one game with a friend */
@@ -89,7 +92,7 @@ export function bouts({ $, h, btn, prefs, m, me, pal, colour, send, done, closed
     const k = key(g) + d.m; if (k !== at) {
       at = k; clearTimeout(late); late = 0; on?.close(false); const c = replay(g.moves, 'duel'), x = c.find(d.m), team = cast(g), mine = x.color === colour(), id = key(g), who = [team[x.piece], team[x.captured]];
       const l = link = duet({ me: mine ? 0 : 1, key: k, state: begin(...who), delay: () => (road().direct ? 3 : 6), send: q => road().send(q) });
-      l.move = x; l.team = team; link.bout = { me: mine ? 0 : 1, who, types: [x.piece, x.captured], names: mine ? [me() || 'You', pal()] : [pal(), me() || 'You'], white: x.color === 'w' ? 0 : 1, stageNo: stageOf(m.code, g.n, g.moves.length, COUNT), link: l, title: told(x, colour(), pal()), text: STAKES[mine ? 0 : 1], won: w => done(id, w) };
+      l.move = x; l.team = team; link.bout = { me: mine ? 0 : 1, who, types: [x.piece, x.captured], names: mine ? [me() || 'You', pal()] : [pal(), me() || 'You'], white: x.color === 'w' ? 0 : 1, stageNo: stageOf(m.code, g.n, g.moves.length, COUNT), link: l, title: told(x, colour(), pal()), text: STAKES[mine ? 0 : 1], won: w => { round(m.code + id, w === mine); done(id, w); } };
     }
     // The fight opens by itself, once.
     if (here && opened !== k) { opened = k; clearTimeout(soon); soon = setTimeout(enter, 350); }

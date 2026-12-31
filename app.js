@@ -12,6 +12,7 @@ import { practiceSection } from './practice.js';
 import * as Sound from './sound.js';
 import { strips } from './strips.js';
 import { mobile, parts } from './mobile.js';
+import * as Deeds from './deeds.js';
 
 const $ = id => document.getElementById(id);
 function h(tag, props = {}, ...kids) {
@@ -179,10 +180,37 @@ function phaseTotals(rev, who = rev.side) {
   }
   return out;
 }
+// Averages, newest game first. The last few games are held against the ones before them, to see where things are going.
+const latest = n => (n < 2 ? 0 : Math.min(5, Math.floor(n / 2))), few = n => (n === 1 ? 'last game' : `last ${n} games`);
+function drift(vals, goodUp, show) {
+  const n = latest(vals.length); if (!n) return null; const now = show(mean(vals.slice(0, n))), was = show(mean(vals.slice(n))), up = parseFloat(now) - parseFloat(was);
+  return h('span', { class: 'drift ' + (!up ? 'same' : up > 0 === goodUp ? 'better' : 'worse') }, h('b', {}, up ? up > 0 ? '▲ Going up' : '▼ Going down' : 'Steady'), up ? `: ${now} in your ${few(n)}, ${was} before` : `: ${now}, in your ${few(n)} and before`);
+}
+const one = v => v.toFixed(1), whole = v => Math.round(v) + '%', perGame = (l, f) => one(mean(l.map(f)));
+const habitBars = (list, themes, pick) => h('ul', { class: 'bars' }, themes.map(([k, n]) => h('li', {}, h('div', {}, h('button', { class: 'link', id: 'cause-' + k, onclick: () => pick(k) }, R.THEMES[k].label), h('span', {}, `${one(n / list.length)} a game`)), h('i', { style: `width:${n / themes[0][1] * 100}%` }), drift(list.map(g => g.themes?.[k] || 0), false, one))));
+// Every move, from great to blunder, as slices of one pie.
+function pie(list) {
+  const sum = {}; let all = 0; for (const g of list) for (const [k, n] of Object.entries(g.counts?.[g.side] || {})) if (R.RATINGS[k] && n) { sum[k] = (sum[k] || 0) + n; all += n; }
+  if (!all) return null; const kinds = Object.keys(R.RATINGS).filter(k => sum[k]), svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), pct = k => { const v = sum[k] / all * 100; return v < 1 ? 'under 1%' : Math.round(v) + '%'; }, tip = h('p', { class: 'pick', role: 'status' }), rows = {}, parts = {};
+  svg.setAttribute('viewBox', '-100 -100 200 200'); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', 'All your moves: ' + kinds.map(k => `${R.RATINGS[k].label} ${pct(k)}`).join(', '));
+  const pickOne = k => { for (const q of kinds) { parts[q].classList.toggle('on', q === k); rows[q].classList.toggle('on', q === k); } tip.textContent = k ? `${R.RATINGS[k].label}: ${sum[k]} of your ${all} moves` : `${all} moves in ${list.length} game${list.length > 1 ? 's' : ''}`; };
+  let a = -Math.PI / 2; const at = (r, t) => `${(Math.cos(t) * r).toFixed(2)} ${(Math.sin(t) * r).toFixed(2)}`;
+  for (const k of kinds) {
+    const part = sum[k] / all, b = a + part * 2 * Math.PI, e = document.createElementNS(svg.namespaceURI, part > .9999 ? 'circle' : 'path'); if (part > .9999) e.setAttribute('r', 96); else e.setAttribute('d', `M0 0L${at(96, a)}A96 96 0 ${part > .5 ? 1 : 0} 1 ${at(96, b)}Z`);
+    e.setAttribute('class', 'slice r-' + k); e.onpointerenter = () => pickOne(k); e.onclick = () => pickOne(k); svg.append(parts[k] = e);
+    if (part >= .055) { const t = document.createElementNS(svg.namespaceURI, 'text'), m = (a + b) / 2; t.setAttribute('x', Math.cos(m) * 68); t.setAttribute('y', Math.sin(m) * 68 + 4.5); t.textContent = R.RATINGS[k].sym; svg.append(t); } a = b;
+  }
+  svg.onpointerleave = () => pickOne(null);
+  const table = h('table', { class: 'shares' }, h('thead', {}, h('tr', {}, h('th', {}, 'Move'), h('th', {}, 'Share'), h('th', {}, 'A game'))), h('tbody', {}, kinds.map(k => (rows[k] = h('tr', { onpointerenter: () => pickOne(k), onpointerleave: () => pickOne(null) }, h('td', {}, h('i', { class: 'swatch r-' + k }), mark(k), ' ' + R.RATINGS[k].label), h('td', {}, pct(k)), h('td', {}, one(sum[k] / list.length)))))));
+  pickOne(null); return h('div', { class: 'pie' }, h('div', {}, svg, tip), table);
+}
+let deeds = false;
 async function progressPage() {
+  const which = segment('pg', 'Show', [['stats', 'Statistics'], ['deeds', 'Achievements']], deeds ? 'deeds' : 'stats', v => deeds = v === 'deeds'); which.classList.add('which');
+  if (deeds) return $('progress').replaceChildren(h('div', { class: 'pagehead' }, h('h2', {}, 'Achievements'), which), ...Deeds.page({ h, card }));
   const box = $('progress'), own = store.games.filter(g => g.side !== 'wb' && !isExample(g)), list = own.filter(g => sideFilter === 'all' || g.side === sideFilter);
-  if (!own.length) return box.replaceChildren(empty('Your playing profile starts here', 'Review one of your own games and pick the side you played. Your accuracy, habits and openings will build up on this page. The example game doesn’t count.'));
-  const head = h('div', { class: 'pagehead' }, h('h2', {}, 'How I play'), segment('sf', 'Games as', [['all', 'All games'], ['w', 'As White'], ['b', 'As Black']], sideFilter, v => sideFilter = v));
+  if (!own.length) return box.replaceChildren(h('div', { class: 'pagehead' }, h('h2', {}, 'How I play'), which), empty('Your playing profile starts here', 'Review one of your own games and pick the side you played. Your accuracy, habits and openings will build up on this page. The example game doesn’t count.'));
+  const head = h('div', { class: 'pagehead' }, h('h2', {}, 'How I play'), which, segment('sf', 'Games as', [['all', 'All games'], ['w', 'As White'], ['b', 'As Black']], sideFilter, v => sideFilter = v));
   if (!list.length) return box.replaceChildren(head, h('p', { class: 'card' }, `No reviewed games as ${sideFilter === 'w' ? 'White' : 'Black'} yet.`));
   const ph = {}, at = sideFilter;
   for (const p of await Promise.all(list.map(phasesOf))) for (const [k, [s, n]] of Object.entries(p)) { const t = ph[k] ||= [0, 0]; t[0] += s; t[1] += n; }
@@ -190,18 +218,19 @@ async function progressPage() {
   const sum = {}; for (const g of list) for (const [k, n] of Object.entries(g.themes || {})) if (R.THEMES[k]) sum[k] = (sum[k] || 0) + n;
   const themes = Object.entries(sum).sort((a, b) => b[1] - a[1]), avg = mean(list.map(g => g.acc[g.side] ?? 0)), wdl = r => list.filter(g => outcome(g) === r).length;
   const op = {}; for (const g of list) if (g.opening) (op[g.opening.slice(4).split(':')[0]] ||= []).push(g.acc[g.side] ?? 0);
-  const phases = ['Opening', 'Middlegame', 'Endgame'].filter(p => ph[p]).map(p => [p, ph[p][0] / ph[p][1]]), chart = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  const phases = ['Opening', 'Middlegame', 'Endgame'].filter(p => ph[p]).map(p => [p, ph[p][0] / ph[p][1]]), chart = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), moves = pie(list);
   const stat = (v, l) => h('div', {}, h('strong', {}, v), h('span', {}, l));
   chart.id = 'trend'; chart.setAttribute('role', 'img'); chart.setAttribute('aria-label', 'Accuracy in each reviewed game, oldest first: ' + [...list].reverse().map(g => Math.round(g.acc[g.side] ?? 0) + '%').join(', '));
   box.replaceChildren(head,
-    h('div', { class: 'hero' }, ring(avg, 'big'), h('div', {}, h('h3', {}, 'Average accuracy'), h('p', {}, `Across ${list.length} reviewed game${list.length > 1 ? 's' : ''}.`)),
-      h('div', { class: 'stats' }, stat(`${wdl('Win')}–${wdl('Draw')}–${wdl('Loss')}`, 'wins, draws, losses'), stat((list.reduce((x, g) => x + slips(g), 0) / list.length).toFixed(1), 'big slips per game'))),
+    h('div', { class: 'hero' }, ring(avg, 'big'), h('div', {}, h('h3', {}, 'Average accuracy'), h('p', {}, `Across ${list.length} reviewed game${list.length > 1 ? 's' : ''}.`), drift(list.map(g => g.acc[g.side] ?? 0), true, whole)),
+      h('div', { class: 'stats' }, stat(`${wdl('Win')}–${wdl('Draw')}–${wdl('Loss')}`, 'wins, draws, losses'), h('div', {}, h('strong', {}, perGame(list, slips)), h('span', {}, 'big slips a game, on average'), drift(list.map(slips), false, one)))),
     h('div', { class: 'cards' },
-      themes[0] && h('section', { class: 'card focus' }, h('h3', {}, 'Work on this next'), h('p', { class: 'lead' }, R.THEMES[themes[0][0]].label), h('p', {}, R.THEMES[themes[0][0]].tip)),
+      themes[0] && h('section', { class: 'card focus' }, h('h3', {}, 'Work on this next'), h('p', { class: 'lead' }, R.THEMES[themes[0][0]].label), h('p', {}, `It happens ${one(themes[0][1] / list.length)} times a game on average. ${R.THEMES[themes[0][0]].tip}`)),
       card('trend', 'sky', 'Accuracy over time', list.length > 1 ? h('div', { class: 'plot' }, chart, h('div', { id: 'trend-tip', class: 'tip', hidden: true })) : h('p', {}, 'Review one more game to see your trend.')),
-      card('phases', 'teal', 'By phase of the game', hbars(phases, 'ok')),
-      themes.length > 0 && card('bolt', 'coral', 'What costs you', themeBars(themes.slice(0, 5), false, k => causeMoves(k, list)), h('small', {}, 'Select a cause to see the moves behind it.'), h('div', { id: 'cause-moves', role: 'status' })),
-      Object.keys(op).length > 0 && card('book', 'butter', 'Your openings', h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'Opening'), h('th', {}, 'Games'), h('th', {}, 'Accuracy'))), h('tbody', {}, Object.entries(op).sort((x, y) => y[1].length - x[1].length).slice(0, 6).map(([n, v]) => h('tr', {}, h('td', {}, n), h('td', {}, String(v.length)), h('td', {}, Math.round(mean(v)) + '%'))))))));
+      moves && card('target', 'mint', 'All your moves', moves),
+      card('phases', 'teal', 'Average accuracy by phase', hbars(phases, 'ok')),
+      themes.length > 0 && card('bolt', 'coral', 'What costs you', h('p', {}, list.length > 1 ? `Your average per game. The arrows compare your ${few(latest(list.length))} with the ones before.` : 'Your average per game. Review one more game to see whether it goes up or down.'), habitBars(list, themes.slice(0, 5), k => causeMoves(k, list)), h('small', {}, 'Select a cause to see the moves behind it.'), h('div', { id: 'cause-moves', role: 'status' })),
+      Object.keys(op).length > 0 && card('book', 'butter', 'Your openings', h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'Opening'), h('th', {}, 'Games'), h('th', {}, 'Average'))), h('tbody', {}, Object.entries(op).sort((x, y) => y[1].length - x[1].length).slice(0, 6).map(([n, v]) => h('tr', {}, h('td', {}, n), h('td', {}, String(v.length)), h('td', {}, Math.round(mean(v)) + '%'))))))));
   if (list.length > 1) trend(chart, list.slice(0, 30).reverse());
 }
 async function causeMoves(k, list) {
@@ -316,6 +345,7 @@ function mutter(r, game, signal) {
   type('Setting up the board…', 1);
   return () => { clearTimeout(timer); };
 }
+const gameKey = v => hash(v.recs.map(m => m.uci).join(' ') + v.white + v.black + v.date);
 async function analyse() {
   if (!picked) return;
   clearTimeout(headStart);
@@ -336,6 +366,7 @@ async function analyse() {
     const rev = R.buildReview(game, evals, who, await names);
     open(rev, depth);
     const ok = await store.save({ v: 2, id: hash(game.moves.map(m => m.uci).join(' ') + game.white + game.black + game.date), created: Date.now(), white: game.white, black: game.black, result: game.result, date: game.date, side: who, opening: rev.opening, acc: rev.acc, counts: rev.counts, themes: rev.themes, phases: phaseTotals(rev), depth, pgn: game.pgn, evals: JSON.stringify(evals) });
+    if (who !== 'wb' && !isExample(game)) { const id = gameKey(rev); Deeds.earn('review', id); if (rev.acc[who] >= 90) Deeds.earn('sharp', id); Deeds.applied(game.moves.map(m => m.san), who, id); }
     if (!ok && S?.rev === rev) { S.unsaved = true; render(); }
   } catch (e) {
     if (me.signal.aborted) return;
@@ -409,14 +440,16 @@ async function tryAnswer(m) {
   const wb = R.pov(R.winPct(best), rec.color), wa = R.pov(R.winPct(known || e.lines[0]), rec.color), loss = m.lan === best.pv[0] ? 0 : wb - wa;
   if (loss < 5) {
     q.phase = 'done'; q.solved = m.lan === best.pv[0] ? `${m.san} is the engine’s top choice.` : `${m.san} works too. The engine’s first pick is ${R.san(rec.before, best.pv[0])}.`;
-    S.seen.add(rec.ply); Sound.win($('board'));
+    S.seen.add(rec.ply); passed(rec, true); Sound.win($('board'));
   } else {
     q.phase = 'wrong';
     q.note = m.lan === rec.uci ? 'That’s the move from the game.' : `${m.san} doesn’t solve it. ` + R.explain(rec.before, m.lan, rec.E, e, R.voice(rec.color, S.rev.side, S.rev)).why;
   }
   render();
 }
-function reveal() { S.quiz.phase = 'done'; S.quiz.solved = ''; S.seen.add(curStop().ply); S.branch = []; stopLive(); render(); lift(); }
+function reveal() { S.quiz.phase = 'done'; S.quiz.solved = ''; S.seen.add(curStop().ply); passed(curStop()); S.branch = []; stopLive(); render(); lift(); }
+// A big moment gone through earns points once, more when the better move was found, and again when it was the last one of the game.
+function passed(rec, found) { if (isExample(S.rev)) return; const id = gameKey(S.rev), k = `${id}.${rec.ply}`; if (found) Deeds.earn('found', k); Deeds.earn('moment', k); if (S.rev.stops.every(p => S.seen.has(p))) Deeds.earn('through', id); }
 // On a phone, slide the tabs away once there's something to read, so the board and the coach's box fill the screen.
 function lift() { if (narrow()) scrollTo(0, document.querySelector('.stage').parentNode.offsetTop + document.querySelector('.gamehead').offsetHeight); }
 
@@ -797,7 +830,8 @@ self.chessyBack = () => {
   const b = ['drill-back', 'pr-back'].map($).find(x => x.offsetParent || !x.closest('[hidden]') && x.closest('section').offsetParent); if (b) { b.click(); return true; }
   if (document.body.dataset.view === 'home') return false; leave(); return true;
 };
-mobile({ $, h, prefs, store, isExample });
+Deeds.begin(isExample); mobile({ $, h, prefs, store, isExample, points: () => Deeds.chip(h, () => { deeds = true; view('progress'); }) });
+Deeds.onEarn(() => { if (deeds && document.body.dataset.view === 'progress') progressPage(); });
 // Keep typed text and the open review when a new version of the page loads.
 const hot = self.claude?.hot;
 hot?.snapshot(() => ({ pgn: $('pgn').value, side: side(), player: $('player').value, depth: $('depth').value, open: S && { pgn: S.rev.pgn, evals: S.rev.evals, side: S.rev.side, depth: S.depth, tab: S.tab, ply: S.ply } }));

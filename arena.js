@@ -7,7 +7,6 @@ import { carve, carved, keys as keycaps, surfaces } from './stone.js';
 
 const P = 256, BTN = [['hp', HP, 'High', 'punch'], ['hk', HK, 'High', 'kick'], ['bl', BL, 'Block', ''], ['lp', LP, 'Low', 'punch'], ['lk', LK, 'Low', 'kick']], SHORT = { [HP]: 'HP', [LP]: 'LP', [HK]: 'HK', [LK]: 'LK' };
 export const PIECE = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' };
-const icon = a => `<svg viewBox="0 0 24 24" aria-hidden="true"><path transform="rotate(${a} 12 12)" d="M4 9.500h8V5l8 7-8 7v-4.500H4z"/></svg>`;
 const KEYBOARD = { ArrowLeft: L, ArrowRight: R, ArrowUp: U, ArrowDown: D, KeyA: L, KeyD: R, KeyW: U, KeyS: D, KeyU: HP, KeyO: HK, KeyK: BL, KeyJ: LP, KeyL: LK };
 const WORDS = { D: 'down', F: 'toward them', B: 'away from them', U: 'up' }, BUTTON = { [HP]: 'high punch', [LP]: 'low punch', [HK]: 'high kick', [LK]: 'low kick' };
 
@@ -49,8 +48,8 @@ export function arena({ h, btn, me, who, names, types, white = 0, stageNo, link 
 
   /* The controls. A thumb can slide from one direction or button to the next without lifting. */
   const down = new Map(); let keys = 0, latch = 0;
-  const pad = h('div', { class: 'joy', role: 'group', 'aria-label': 'Move' }), nub = h('i'); pad.innerHTML = [['u', -90], ['r', 0], ['d', 90], ['l', 180]].map(([k, a]) => `<span class="${k}">${icon(a)}</span>`).join(''); pad.append(nub);
-  const five = h('div', { class: 'five', role: 'group', 'aria-label': 'Attack' }, BTN.map(([k, bit, a, b]) => h('div', { class: 'hit ' + k, 'data-bit': bit }, h('b', {}, a), b && h('small', {}, b))));
+  const pad = h('div', { class: 'joy', role: 'group', 'aria-label': 'Move' }), nub = h('i'); pad.append(nub);
+  const five = h('div', { class: 'five', role: 'group', 'aria-label': 'Attack' }, BTN.map(([k, bit, a, b]) => h('div', { class: 'hit ' + k, 'data-bit': bit }, carved(h, 'b', a, 16, 'bone', 1.25), b && carved(h, 'b', b, 16, 'bone', 1.25))));
   const held = () => { let v = keys; for (const b of down.values()) v |= b; return v; };
   const paint = () => { const v = held(); for (const b of five.children) b.classList.toggle('on', !!(v & b.dataset.bit)); const dx = (v & R ? 1 : 0) - (v & L ? 1 : 0), dy = (v & D ? 1 : 0) - (v & U ? 1 : 0), n = dx && dy ? .72 : 1; nub.style.transform = `translate(${dx * n * 62}%,${dy * n * 62}%)`; pad.classList.toggle('on', !!(dx || dy)); };
   const where = e => { const b = pad.getBoundingClientRect(), dx = e.clientX - b.left - b.width / 2, dy = e.clientY - b.top - b.height / 2; if (Math.hypot(dx, dy) < b.width * .11) return 0; const a = Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) & 7; return [R, R | D, D, D | L, L, L | U, U, U | R][a]; };
@@ -175,7 +174,7 @@ export function arena({ h, btn, me, who, names, types, white = 0, stageNo, link 
   const corner = k => h('section', { class: 'corner' + (k === me ? ' mine' : ''), 'aria-label': k === me ? 'You' : names[k] }, h('div', { class: 'tablet' }, carved(h, 'h3', TITLE[ids[k]], 26, k === me ? 'gold' : 'bone', 1.5), h('small', {}, k === me ? 'You' : names[k], types && `, ${k === white ? 'White' : 'Black'}’s ${PIECE[types[k]]}`), moveList(h, who[k], k ? -1 : 1, 1.5)), slabs[k]);
   const meet = h('div', { class: 'meet' }, h('h2', {}, title), corner(0), corner(1), h('div', { class: 'foot' }, status, text && h('p', {}, text), h('p', { class: 'hush' }, 'Throw: get close, hold toward them and press low punch. Uppercut: down and high punch.'), away, !link && !once && btn('ar-back', 'Cancel', () => close(false), 'quiet')));
   const strip = h('div', { class: 'strip' }, moveList(h, who[me], me ? -1 : 1, 1.2)), after = h('div', { class: 'after' }), give = btn('ar-claim', `Take the win, ${names[1 - me]} is gone`, claim); give.hidden = true;
-  const out = h('button', { id: 'ar-quit', class: 'quiet', onclick: () => { if (Date.now() - quitting < 3000) { quit = true; out.textContent = 'Give up'; } else { quitting = Date.now(); out.textContent = 'Tap again to give up'; setTimeout(() => { if (!gone) out.textContent = 'Give up'; }, 3000); } } }, 'Give up');
+  const leaving = carved(h, 'span', 'Give up', 13, 'ash', 1.2), out = h('button', { id: 'ar-quit', class: 'quiet', onclick: () => { if (Date.now() - quitting < 3000) { quit = true; leaving.write('Give up', 'ash'); } else { quitting = Date.now(); leaving.write('Sure?', 'blood'); setTimeout(() => { if (!gone) leaving.write('Give up', 'ash'); }, 3000); } } }, leaving);
   box.append(h('div', { class: 'screen' }, view, after), h('div', { class: 'bar' }, strip, out), h('div', { class: 'deck' }, pad, five), give, meet); surfaces(box); document.body.append(box); document.documentElement.classList.add('fighting');
   // There's no way back to the board from here. Going back twice closes the whole game, which is saved and comes back to this fight.
   box.addEventListener('leave', () => {

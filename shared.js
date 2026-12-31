@@ -1,5 +1,6 @@
 // Two people, one phone, with a chess clock. Either the phone lies between them and the whole screen turns to whoever is to move,
 // or it's passed along and only the board's sides switch.
+import { earn } from './deeds.js';
 import { Chess } from './vendor/chess.js';
 import { countdown, lookLine, lookButton, LOOK, NAME } from './cipher.js';
 const TIMES = [[0, 0], [1, 0], [2, 1], [3, 0], [3, 2], [5, 0], [5, 3], [10, 0], [10, 5], [15, 10], [30, 0]], MIN = 60000;
@@ -42,14 +43,14 @@ export function sharedBoard({ $, h, btn, prefs, open, board, show: panel, review
     let running = false, paused = clocked && g.moves.length > 0, from = 0, tick = 0, turning = 0, over = null, asking = false, view = c.turn();
     // In the phone layout the page turns as one; on a wide screen the board and its panel do.
     const table = mem().table, turned = on => document.documentElement.classList.toggle('turned', on);
-    let counting = !!g.mode && !g.moves.length, slip = '', eye = null, eyes = 0; const looks = { ...g.looks }; const title = g.mode ? NAME : 'Two players', D = { fen: () => c.fen(), move };
+    let paid = false, counting = !!g.mode && !g.moves.length, slip = '', eye = null, eyes = 0; const looks = { ...g.looks }; const title = g.mode ? NAME : 'Two players', D = { fen: () => c.fen(), move };
     if (g.mode) D.wrong = swap => { slip = swap ? slip : 'That piece can’t go there.'; draw(); };
     const side = s => (s === 'w' ? 'White' : 'Black'), rest = s => left[s] - (running && c.turn() === s ? performance.now() - from : 0);
     const stop = () => { if (running) { left[c.turn()] = rest(c.turn()); running = false; } clearInterval(tick); };
     const go = () => { if (!clocked || over || paused || eye || running || !c.history().length) return; running = true; from = performance.now(); tick = setInterval(() => { if (now() !== D) return away(); if (rest(c.turn()) <= 0) return flag(); faces(); }, 100); };
     const save = () => keep({ [slot(g.mode)]: over || !c.history().length ? undefined : { mode: g.mode, looks, time: g.time, moves: c.history(), left: was, now: { ...left } } });
     const flag = () => { stop(); const s = c.turn(), o = s === 'w' ? 'b' : 'w'; left[s] = 0; end(canMate(c, o) ? { res: o === 'w' ? '1-0' : '0-1', why: `${side(s)} ran out of time.` } : { res: '1/2-1/2', why: `${side(s)} ran out of time, but ${side(o)} doesn’t have enough left to give mate.` }); };
-    const end = r => { stop(); clearTimeout(turning); over = r; asking = false; save(); awake(false); draw(); };
+    const end = r => { stop(); if (c.history().length >= 16 && !paid) { paid = true; earn(g.mode ? 'mask' : 'shared'); } clearTimeout(turning); over = r; asking = false; save(); awake(false); draw(); };
     const pause = () => { if (over || paused || !clocked) return; stop(); paused = true; save(); if (now() === D) draw(); };
     const away = () => { pause(); clearInterval(tick); awake(false); };
     const natural = () => !c.isGameOver() ? null : c.isCheckmate() ? { res: c.turn() === 'w' ? '0-1' : '1-0', why: `Checkmate on move ${Math.ceil(c.history().length / 2)}.` } : { res: '1/2-1/2', why: c.isStalemate() ? 'Stalemate: no legal move and no check.' : c.isInsufficientMaterial() ? 'Neither side has enough left to give mate.' : c.isThreefoldRepetition() ? 'The same position came up three times.' : 'Fifty moves without a capture or pawn move.' };

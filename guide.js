@@ -2,6 +2,7 @@
 import { Chess } from './vendor/chess.js';
 import * as R from './review.js';
 import { pick } from './coach.js';
+import { earn } from './deeds.js';
 
 const parse = a => ({ lines: [{ [a[0] === 'm' ? 'mate' : 'cp']: a[1], pv: a[2].split(' ').filter(Boolean) }] }), other = c => c === 'w' ? 'b' : 'w', NAME = { w: 'White', b: 'Black' };
 // Good reasons for each side of the course, said in different ways.
@@ -24,7 +25,7 @@ export function openGuide({ h, btn, open, board, show, coach, arrow, quiet, curr
       h('p', {}, `The board shows where this line ends. Up to ${first}, it was played ${d.n.toLocaleString('en-US')} times in ${total.toLocaleString('en-US')} online games from early 2013. White won ${pct(d.w, d.n)}% of them, Black ${pct(d.b, d.n)}%, and ${pct(d.d, d.n)}% were drawn.`));
   }
   function moves() {
-    const m = ms[at - 1], end = at === ms.length, mine = m?.color === l.color;
+    const m = ms[at - 1], end = at === ms.length, mine = m?.color === l.color; if (end) earn('guide', l.id);
     board(m ? m.after : ms[0].before, { last: m?.lan, flip });
     page(m ? `Move ${at} of ${ms.length}` : 'The moves', [btn('gd-prev', 'Back', () => { at = Math.max(0, at - 1); draw(); }), end ? btn('gd-next', 'Common mistakes', () => go('slips'), 'main') : btn('gd-next', at ? 'Next move' : 'Start', () => { at++; draw(); }, 'main')],
       !m ? coach('on', 'Step by step', 'Coach', h('p', { class: 'why' }, `We’ll go through ${ms.length} moves together. For each one, ask yourself what it does before you read on.`))

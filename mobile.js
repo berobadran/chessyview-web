@@ -5,7 +5,7 @@ import { emblem } from './emblems.js';
 import { quip } from './quips.js';
 export const parts = {};  // the part shown of each long list
 const GEAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h7M18 7h1M5 17h1M12 17h7"/><circle cx="15" cy="7" r="2.700"/><circle cx="9" cy="17" r="2.700"/></svg>', BACK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
-export function mobile({ $, h, prefs, store, isExample }) {
+export function mobile({ $, h, prefs, store, isExample, points }) {
   if (!app) return;
   const root = document.documentElement, main = document.querySelector('main'), body = document.body, dialog = $('settings'); root.classList.add('app');
   const whole = self.scrollTo.bind(self); self.scrollTo = (x, y) => innerWidth > 719 ? typeof x === 'object' ? whole(x) : whole(x, y) : main.scrollTo(typeof x === 'object' ? x : { left: x, top: y });
@@ -43,7 +43,7 @@ export function mobile({ $, h, prefs, store, isExample }) {
   dialog.addEventListener('close', () => dialog.removeAttribute('style'));
 
   /* Home: a greeting, one box, then only what this game needs */
-  const greet = () => { $('greet').innerHTML = $('knight').outerHTML.replace(' id="knight"', ''); $('greet').append(h('span', {}, quip(store.games.filter(g => !isExample(g)), prefs))); }; greet();
+  const greet = () => { $('greet').innerHTML = $('knight').outerHTML.replace(' id="knight"', ''); $('greet').append(h('span', {}, quip(store.games.filter(g => !isExample(g)), prefs)), points()); }; greet();
   // A new line each time the home screen comes back.
   let view = body.dataset.view; new MutationObserver(() => { const v = body.dataset.view; if (v === 'home' && view !== 'home') greet(); view = v; }).observe(body, { attributes: true, attributeFilter: ['data-view'] });
   $('pgn').placeholder = 'Paste a game to review'; const file = document.querySelector('.file'), input = $('pgn-file'); file.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>'; file.append(input); input.setAttribute('aria-label', 'Open a PGN file'); $('example').textContent = 'Try an example';

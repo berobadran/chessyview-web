@@ -13,6 +13,7 @@ import { ALL } from './course.js';
 import { whyMove } from './openings.js';
 import { openGuide } from './guide.js';
 import { friends } from './friend.js';
+import * as Deeds from './deeds.js';
 import { notice, nudge, pick as word } from './coach.js';
 
 const library = () => fetch('vendor/puzzles.json').then(r => r.json());
@@ -67,6 +68,7 @@ export function practiceSection({ $, h, btn, card, prefs, store, names, brushes,
   const due = l => { const m = mem().mine, now = Date.now(); return l.filter(x => (m[x.id]?.due || 0) <= now).sort((a, b) => !!m[b.id] - !!m[a.id] || b.rec.loss - a.rec.loss); };
   function remember(id, right) {
     const m = mem().mine, b = right ? Math.min(WAIT.length - 1, (m[id]?.box || 0) + 1) : 0;
+    if (right) Deeds.earn('fixed', `${id}.${b}`); else Deeds.earn('tried');
     keep({ mine: { ...m, [id]: { box: b, due: Date.now() + (WAIT[b] - (b ? .3 : 0)) * DAY } } });
   }
 
@@ -206,10 +208,10 @@ export function practiceSection({ $, h, btn, card, prefs, store, names, brushes,
       const turns = ms.map((_, i) => i).filter(i => i % 2), side = color === 'w' ? 'White' : 'Black';
       const settle = right => {
         if (me.kept) return; me.kept = true;
-        if (guided) { const m = mem(); return keep({ seen: [...m.seen, p.id].slice(-3000) }); }  // with the coach nothing is scored
+        if (guided) { Deeds.earn(right ? 'coached' : 'tried'); const m = mem(); return keep({ seen: [...m.seen, p.id].slice(-3000) }); }  // with the coach nothing is scored
         const m = mem(), k = m.played < 20 ? 48 : 24, exp = 1 / (1 + 10 ** ((p.rating - m.rating) / 400));
         me.delta = Math.round(Math.max(400, m.rating + k * (right - exp)) - m.rating); keep({ rating: m.rating + me.delta, played: m.played + 1, seen: [...m.seen, p.id].slice(-3000) });
-        streak = right ? streak + 1 : 0;
+        streak = right ? streak + 1 : 0; Deeds.best('streak', streak); Deeds.earn(right ? 'puzzle' : 'tried');
       };
       const draw = () => {
         const done = me.phase === 'done', w = ms[me.at], mine = !done && me.at % 2 === 1 && me.phase !== 'shown', from = w?.from;
@@ -277,6 +279,8 @@ export function practiceSection({ $, h, btn, card, prefs, store, names, brushes,
       const r = result(), won = r === '1/2-1/2' ? .5 : (r === '1-0') === (side === 'w') ? 1 : 0, you = prefs.get().player || 'You', now = new Date(), date = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')];
       const pgn = `[Event "Bot game"]\n[Date "${date.join('.')}"]\n[White "${side === 'w' ? you.replace(/["\\]/g, '') : b.name + ' (bot)'}"]\n[Black "${side === 'b' ? you.replace(/["\\]/g, '') : b.name + ' (bot)'}"]\n[Result "${r}"]\n\n${c.history().map((m, i) => (i % 2 ? '' : i / 2 + 1 + '. ') + m).join(' ')} ${r}`;
       me.end = { won, pgn, before: mem().bots }; if (won === 1) win($('pr-board')); if (c.history().length > 1) keep({ game: undefined, bots: [{ bot: b.id, side, won, pgn, n: Math.ceil(c.history().length / 2), date: date.join('-') }, ...mem().bots].slice(0, 30) }); else keep({ game: undefined });
+      // Taking the last move back and finishing again doesn't count twice.
+      const n = c.history().length; Deeds.bot(b.id, won === 1 && !me.won, n >= 20 && !me.paid); me.won ||= won === 1; me.paid ||= n >= 20; Deeds.applied(c.history(), side, 'bot' + b.id + c.history().slice(0, 24).join());
     };
     const draw = () => {
       const h2 = c.history({ verbose: true }), last = h2.at(-1), over = !!me.end, sans = h2.map(m => m.san);

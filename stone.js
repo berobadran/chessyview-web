@@ -37,4 +37,4 @@ export function keys(dirs, button, px = 1.5) {
   const bx = dirs.length * step, letter = (a, b) => { const q = a - bx - 4; return b > 1 && b < 8 && (ABC[button[0]][b - 2][q] === '#' || ABC[button[1]][b - 2][q - 5] === '#'); }, cap = (a, b) => a >= bx && a < w && b >= 0 && b < h && !((a === bx || a === w - 1) && (b === 0 || b === h - 1));
   return sized(chisel(w, h, (a, b) => (a >= 0 && a < bx && b >= 0 && b < h ? arrows[Math.floor(a / step)](a % step, b - 1) : cap(a, b)), 'bone', (a, b) => (a < bx ? null : letter(a, b) ? dark : b === 0 ? lit : b > 8 ? base.map(z => z * .62) : base)), px);
 }
-export const surfaces = e => { for (const n of ['stone', 'slab', 'slab-lit']) e.style.setProperty('--' + n, `url("${source(n + '.webp')}")`); };
+export const surfaces = e => { for (const n of ['stone', 'slab', 'slab-lit', 'pad', 'knob', 'punch', 'kick', 'block', 'wall']) e.style.setProperty('--' + n, `url("${source(n + '.webp')}")`); };

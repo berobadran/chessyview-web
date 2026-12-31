@@ -97,3 +97,24 @@ body{font-size:14.5px;line-height:1.45}small{font-size:12px}button,.button,.file
 }
 .openings{align-items:stretch!important}
 @media(max-width:719px){.app .parts.tiles button{gap:6px;padding:6px;font-size:11.5px;letter-spacing:-.01em}.app .parts .face{width:23.5px;height:23.5px}.app .cards p{font-size:13.5px}.app #op-list h2,.app .card>h3{font-size:16px}.app .link{font-size:13px}}
+
+/* How I play: averages with their direction, and the pie of all moves */
+.drift{display:block;font-size:13px;line-height:1.4;color:var(--soft)}.drift b{font-weight:600}.drift.better b{color:light-dark(#0b6b4f,#7fdcb4)}.drift.worse b{color:light-dark(#b3341a,#ff9d85)}
+.hero .drift{color:#c9e2e4;font-size:13px;margin-top:4px}.hero .drift.better b{color:#8fe3bf}.hero .drift.worse b{color:#ffb09c}.hero .stats>div{max-width:300px}.hero .stats .drift b{display:inline}
+.pie{display:flex;flex-wrap:wrap;align-items:center;gap:14px 24px}.pie>div{flex:0 1 210px;margin-inline:auto;text-align:center}.pie svg{display:block;width:100%;overflow:visible}.pie table{flex:1 1 200px;margin:0}
+.slice{fill:currentColor;stroke:var(--card);stroke-width:2;stroke-linejoin:round;transition:transform var(--quick);cursor:pointer}.slice.on{transform:scale(1.04)}.pie text{fill:light-dark(#fff,#07222a);font:700 14px var(--title);text-anchor:middle;pointer-events:none}
+.pie .pick{margin:8px 0 0;font-size:13px;color:var(--soft)}.swatch{display:inline-block;width:11px;height:11px;border-radius:4px;background:currentColor;margin-inline-end:8px}.shares td:nth-child(n+2),.shares th:nth-child(n+2){text-align:end;font-variant-numeric:tabular-nums}.shares .on td{background:var(--field)}
+
+/* Achievements */
+.track{display:block;height:8px;border-radius:9px;background:light-dark(#0c2a3318,#dff3f51f);overflow:hidden}.track i{display:block;height:100%;border-radius:9px;background:var(--act)}
+.rankpiece{position:relative;display:inline-block;flex:none;width:30px;height:30px}.rankpiece piece{position:absolute;inset:0;width:100%;height:100%;background-size:cover}
+.hero.rank{display:flex;flex-wrap:wrap;gap:16px}.hero.rank .rankpiece{width:78px;height:78px;border-radius:22px;background:#ffffff14}.hero.rank .climb{flex:1 1 210px;display:grid;gap:7px}.hero.rank .climb h3{margin:0}.hero.rank .track{background:#ffffff26}.hero.rank .track i{background:var(--butter)}
+#my-points{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:3px 14px 3px 6px;border-radius:99px;font-size:14px;background:var(--field);color:var(--ink)}#my-points b{font-variant-numeric:tabular-nums}
+.pile{display:grid;gap:inherit;align-content:start}.widecard{grid-column:1/-1}.medals{list-style:none;margin:12px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px}
+.medal{display:flex;gap:12px;align-items:center;padding:10px;border-radius:16px;background:var(--field);--m:light-dark(#8aa0a6,#5f7d84)}.medal>div{flex:1;min-width:0;display:grid;gap:4px}.medal small{color:var(--soft);font-size:12.5px;line-height:1.35}.medal .goal{display:flex;justify-content:space-between;gap:8px;font-variant-numeric:tabular-nums}.medal .goal span:first-child{font-weight:600;color:var(--ink)}
+.medal .art{flex:none;width:56px;height:56px;padding:5px;border-radius:50%;background:var(--m);box-shadow:inset 0 0 0 2px #ffffff40,0 2px 0 #0003}.medal .art>*{display:block;width:46px!important;height:46px!important;border-radius:50%;overflow:hidden}.medal .art svg{width:100%;height:100%}.medal.none .art>*{filter:grayscale(1);opacity:.55}
+.medal .track i{background:var(--m)}.medal.none .track i{background:var(--act)}.t0{--m:#c07a43!important}.t1{--m:#a9b8c0!important}.t2{--m:#f0b429!important}.t3{--m:#5cc8f0!important}
+.tally h4{display:flex;justify-content:space-between;margin:14px 0 4px;font-size:14.5px}.tally ul{list-style:none;margin:0;padding:0}.tally li{display:flex;justify-content:space-between;align-items:baseline;gap:14px;padding:6px 0;border-top:1px solid var(--hair);font-size:14px}.tally li span:last-child{color:var(--soft);white-space:nowrap;font-variant-numeric:tabular-nums}.tally li small{display:block;color:var(--soft)}
+#earned{position:fixed;z-index:60;top:calc(env(safe-area-inset-top) + 12px);left:50%;translate:-50%;display:flex;align-items:center;gap:9px;max-width:calc(100vw - 32px);padding:9px 16px;border-radius:99px;background:#0d3b46;color:#fff;border:1px solid #ffffff2e;box-shadow:0 8px 26px #0006;font-size:14px;pointer-events:none;animation:earned 1.5s both}#earned b{color:var(--butter)}#earned.badge{animation-duration:2.4s;box-shadow:0 0 0 2px var(--m),0 8px 26px #0007}
+@keyframes earned{0%{opacity:0;transform:translateY(-14px)}14%,82%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-8px)}}@media(prefers-reduced-motion:reduce){#earned{animation:none}}
+.slice.r-forced,.swatch.r-forced{color:light-dark(#b3c3c7,#56737a)}

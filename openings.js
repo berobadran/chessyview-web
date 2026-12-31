@@ -14,6 +14,13 @@ export function whyMove(l, ms, i) {
   return own && ms.findIndex(x => x.color === l.color && x.san === m.san) === i ? own : quickPoint(m, ms[i - 1]);
 }
 
+// A few words for the openings whose name says nothing about the line.
+export const IN_SHORT = {
+  'qgd-w': 'Slow squeeze in the center', catalan: 'Long-diagonal bishop', evans: 'A pawn for a fast attack', vienna: 'Early kingside attack', morra: 'A pawn for open files', london: 'One solid setup', kia: 'Castle first, attack later',
+  najdorf: 'Sharp, plays to win', slav: 'Solid pawn chain', berlin: 'Early queen trade', nimzo: 'Pieces fight for e4', petroff: 'Calm and symmetrical', kid: 'Attack on the king', dragon: 'Fierce g7 bishop',
+  marshall: 'A pawn for an attack', benko: 'A pawn for long pressure', budapest: 'Surprise weapon', scandi: 'Hits e4 at once', qga: 'Take it, then develop',
+};
+export const inShort = l => { const [name, kind] = l.name.split(/, | (?=against)/); return [name, kind || IN_SHORT[l.id]]; };
 export function openingsSection({ $, h, btn, card, prefs, names, brushes, visible, guide }) {
   let color = 'w', D = null, ground = null, timer = 0, book = {};
   names.then(b => { book = b; });
@@ -29,7 +36,7 @@ export function openingsSection({ $, h, btn, card, prefs, names, brushes, visibl
     $('op-list').replaceChildren(h('div', { class: 'pagehead' }, h('h2', {}, 'Openings'), seg),
       h('p', {}, `Watch a main line with the coach, then play it from memory. ${known ? `You know ${known} of ${all.length} lines as ${color === 'w' ? 'White' : 'Black'}.` : ''}`),
       h('div', { class: 'cards open' }, COURSE[color].map(g => card(...TONE[g.key], g.title, h('p', {}, g.about), h('ul', { class: 'bots openings' + (g.lines.length % 3 && g.lines.length < 5 ? ' two' : '') }, g.lines.map(l => {
-        const r = record(l.id), n = mine(l).length, [name, kind] = l.name.split(/, | (?=against)/);
+        const r = record(l.id), n = mine(l).length, [name, kind] = inShort(l);
         return h('li', {}, h('button', { id: 'line-' + l.id, onclick: () => open(l.id) }, emblem(l.id), h('b', {}, name), kind && h('small', {}, cap(kind)), r && h('span', { class: 'res ' + (r.clean ? 'win' : '') }, r.clean ? 'Known' : `${r.best}/${n}`)));
       }))))));
   }

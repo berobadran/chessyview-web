@@ -544,23 +544,22 @@ function guided() {
 
 /* Moves by type: the same moves as All moves, sorted into groups */
 function openTypes(by, who, focus) {
-  S.tab = 'types'; S.quiz = null; S.types = { by, who };
+  S.tab = 'types'; S.quiz = null; S.types = { by, who, focus };
   const first = typeGroups().find(g => g.key === focus)?.list[0];
   S.types.sel = first?.ply ?? null; S.branch = []; stopLive();
   if (first) S.ply = first.ply;
   render(); $('grp-' + focus)?.scrollIntoView({ block: 'start' });
 }
 function typeGroups() {
-  const { by, who } = S.types, list = S.rev.recs.filter(r => who === 'both' || r.color === who);
+  const { by, who, focus } = S.types, list = S.rev.recs.filter(r => who === 'both' || r.color === who);
   const defs = by === 'rating' ? R.RATINGS : R.THEMES, of = r => by === 'rating' ? r.rating : r.theme;
-  return Object.entries(defs).map(([key, d]) => ({ key, ...d, list: list.filter(r => of(r) === key) })).filter(g => g.list.length);
+  return Object.entries(defs).map(([key, d]) => ({ key, ...d, list: list.filter(r => of(r) === key) })).filter(g => g.list.length && (by === 'rating' || g.key === focus));
 }
 function typesTab() {
-  const t = S.types, me = S.rev.side, nm = c => me === c ? 'You' : me === 'wb' ? (c === 'w' ? 'White' : 'Black') : 'Opponent', order = me === 'b' ? ['b', 'w'] : ['w', 'b'];
-  const seg = (id, label, opts, now, set) => h('div', { class: 'segment', role: 'group', 'aria-label': label }, opts.map(([v, l]) => h('button', { id: id + '-' + v, 'aria-pressed': String(v === now), onclick: () => { set(v); t.sel = null; S.branch = []; stopLive(); render(); } }, l)));
-  const groups = typeGroups();
-  return [h('div', { class: 'filters' }, seg('ty', 'Group by', [['rating', 'By rating'], ['theme', 'By cause']], t.by, v => t.by = v), seg('tw', 'Whose moves', [...order.map(c => [c, nm(c)]), ['both', 'Both']], t.who, v => t.who = v)),
-    !groups.length && h('p', {}, t.by === 'theme' ? 'No inaccuracies, mistakes or blunders here.' : 'No moves here.'),
+  // Your own moves, from the best to the worst. A link from the overview can bring up the opponent's, or the moves with one cause.
+  const t = S.types, me = S.rev.side, own = me === 'wb' ? 'both' : me, home = t.by === 'rating' && t.who === own, whose = t.who === own ? '' : t.who === 'both' ? 'Both sides' : me === 'wb' ? (t.who === 'w' ? 'White’s moves' : 'Black’s moves') : 'Your opponent’s moves', groups = typeGroups();
+  return [!home && h('div', { class: 'only' }, whose && h('p', {}, whose), btn('ty-home', me === 'wb' ? 'Show all moves' : 'Show all your moves', () => { S.types = { by: 'rating', who: own, sel: null }; S.branch = []; stopLive(); render(); }, 'link')),
+    !groups.length && h('p', {}, 'No moves here.'),
     groups.map(g => { const r = g.list.find(r => r.ply === t.sel); return h('section', { class: 'group', id: 'grp-' + g.key },
       h('h3', {}, g.sym && mark(g.key), g.label, h('small', {}, `${g.list.length} move${g.list.length > 1 ? 's' : ''}`)),
       h('div', { class: 'row' }, g.list.map(m => h('button', { id: 'ty-' + m.ply, class: 'move', 'aria-current': m === r || null, onclick: () => { t.sel = m.ply; goTo(m.ply); } }, numbered(m), t.by === 'theme' && [' ', mark(m.rating)]))),
@@ -648,7 +647,7 @@ function coach(rec) {
 }
 
 /* Drawing */
-function tab(t) { narrow() && scrollTo(0, 0); if (t === 'guided' && S.rev.stops.length) return startStop(S.stop < 0 ? 0 : S.stop); S.tab = t; S.quiz = null; S.branch = []; stopLive(); render(); }
+function tab(t) { narrow() && scrollTo(0, 0); if (t === 'guided' && S.rev.stops.length) return startStop(S.stop < 0 ? 0 : S.stop); if (t === 'types') S.types = { by: 'rating', who: S.rev.side === 'wb' ? 'both' : S.rev.side, sel: null }; S.tab = t; S.quiz = null; S.branch = []; stopLive(); render(); }
 function bar() {
   const e = evalNow(); if (!e) return;
   const w = R.winPct(e.lines[0]), b = $('bar');

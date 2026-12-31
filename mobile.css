@@ -2,7 +2,7 @@
 /* The Android app's layout (mobile.js) */
 #bar-back,#bar-title{display:none}
 @media(max-width:719px){
-.app,.app body{height:100dvh;overflow:hidden}.app{--b:calc(min(100vw,max(250px,100dvh - 400px)) - var(--cut,0px));-webkit-tap-highlight-color:transparent}
+.app,.app body{height:100dvh;overflow:hidden}.app{--b:calc(min(100vw,max(250px,100dvh - 400px)));-webkit-tap-highlight-color:transparent}
 .app body{display:flex;flex-direction:column;padding:0;overscroll-behavior:none;user-select:none;-webkit-user-select:none}.app :is(input,textarea){user-select:text;-webkit-user-select:text}
 .app main{flex:1;min-height:0;width:100%;box-sizing:border-box;margin:0 0 60px;padding:12px 14px 24px;overflow:hidden auto;overscroll-behavior:contain}
 .app button:active{opacity:.75}
@@ -34,7 +34,7 @@
 .app .stops{margin-bottom:10px}.app [data-quiz=done] .stops{display:none}
 .app [data-tab=overview] .side.card{background:none;padding:12px 14px 20px}.app [data-tab=overview] #panel{gap:12px}.app [data-tab=overview] #panel>*{margin:0}
 .app [data-tab=moves] #review .nav{position:fixed;inset:auto 0 0;z-index:6;margin:0;padding:8px 12px 12px;width:auto;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:1fr 1.5fr 1.5fr 1fr 1.1fr;gap:8px}.app [data-tab=moves] #review .nav button{min-height:50px;font-size:18px;padding:0}.app #n-flip{font-size:15px!important}.app [data-tab=moves] .side.card{padding-bottom:84px}.app #review #n-best{margin:0;border-width:0 0 1px;border-radius:0;min-height:40px}
-.app :is(#openings,#practice):has(:is(#drill,#pr-play):not([hidden])){height:100%}.app :is(#drill,#pr-play):not([hidden]){height:100%;margin:0;gap:0;grid-template-rows:auto minmax(0,1fr)}.app :is(#drill,#pr-play)>.gamehead{display:none}.app :is(#drill,#pr-play) .stage{width:calc(min(100vw,max(260px,100dvh - 340px)) - var(--cut,0px));max-width:none!important}
+.app :is(#openings,#practice):has(:is(#drill,#pr-play):not([hidden])){height:100%}.app :is(#drill,#pr-play):not([hidden]){height:100%;margin:0;gap:0;grid-template-rows:auto minmax(0,1fr)}.app :is(#drill,#pr-play)>.gamehead{display:none}.app :is(#drill,#pr-play) .stage{width:calc(min(100vw,max(260px,100dvh - 340px)));max-width:none!important}
 .app .segment button{min-height:42px}
 /* one part at a time */
 .parts{display:flex;gap:8px;overflow:auto hidden;margin:0 -14px 12px;padding:0 14px;scrollbar-width:none}.parts button{flex:none;min-height:40px;padding:4px 14px;border-radius:20px;font-size:14px;background:var(--card)}.parts [aria-pressed=true]{background:var(--act);color:var(--on-act);border-color:transparent}

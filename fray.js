@@ -1,6 +1,6 @@
 // The chess behind the fighting minigame. Pieces move as always, but taking one only starts a fight, and either piece can come out of it.
 // So there is no check and no mate: the game ends when a king loses a fight. A move is written e2e4, or e4d5+ when the attacker won and e4d5- when it lost.
-import { CAST } from './brawl.js';
+import { CAST, power } from './brawl.js';
 const F = 'abcdefgh', sq = i => F[i & 7] + (8 - (i >> 3)), at = s => F.indexOf(s[0]) + (8 - s[1]) * 8, other = c => (c === 'w' ? 'b' : 'w');
 const STEP = { n: [[1, 2], [2, 1], [-1, 2], [-2, 1], [1, -2], [2, -1], [-1, -2], [-2, -1]], b: [[1, 1], [1, -1], [-1, 1], [-1, -1]], r: [[1, 0], [-1, 0], [0, 1], [0, -1]] }; STEP.q = STEP.k = [...STEP.b, ...STEP.r];
 export class Fray {
@@ -52,16 +52,16 @@ const mix = str => { let n = 2166136261; for (const c of str) n = Math.imul(n ^ 
 export function castOf(code, n) { const r = mix(code), l = CAST.map((_, i) => i); for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return Object.fromEntries([...'pnbrqk'].map((k, i) => [k, l[(i + (n - 1) * 3) % l.length]])); }
 export const stageOf = (code, n, l, max) => Math.floor(mix(`${code}.${n}.${l}`)() * max);
 
-/* The computer's side of the chess. It weighs every attack as a coin toss: half the time it wins the piece, half the time it loses its own. */
+/* The computer's side of the chess. It weighs every attack by how often it should win the fight: stronger pieces hit harder, so they win more of them. */
 const WORTH = { p: 1, n: 3, b: 3.2, r: 5, q: 9, k: 60 };
 const value = f => { let v = 0; for (let i = 0; i < 64; i++) { const p = f.b[i]; if (!p) continue; const x = i & 7, y = i >> 3, up = p.color === 'w' ? 7 - y : y, mid = 3.5 - Math.max(Math.abs(x - 3.5), Math.abs(y - 3.5)); v += (p.color === f.t ? 1 : -1) * (WORTH[p.type] + (p.type === 'k' ? -up * .12 : p.type === 'p' ? up * .05 + mid * .04 : mid * .07 + (up ? .08 : 0))); } return v; };
-const chance = m => (WORTH[m.captured] - WORTH[m.piece]) / 2;
+const odds = m => .5 + (power(m.piece) - power(m.captured)) * .0055, chance = m => WORTH[m.captured] * odds(m) - WORTH[m.piece] * (1 - odds(m));
 function look(f, depth) {
   if (f.king(f.t) < 0) return -200; const l = f.moves(); if (!l.length) return 0;
   if (!depth) return value(f) + l.reduce((b, m) => (m.captured ? Math.max(b, chance(m)) : b), 0);
   let best = -1e9; for (const m of l) best = Math.max(best, score(f, m, depth)); return best * .95;  // sooner is better than later
 }
-const score = (f, m, depth) => (m.captured ? (m.captured === 'k' ? 200 : -look(f.after(m, true), depth - 1)) * .5 + (m.piece === 'k' ? -200 : -look(f.after(m, false), depth - 1)) * .5 : -look(f.after(m), depth - 1));
+const score = (f, m, depth) => (m.captured ? (m.captured === 'k' ? 200 : -look(f.after(m, true), depth - 1)) * odds(m) + (m.piece === 'k' ? -200 : -look(f.after(m, false), depth - 1)) * (1 - odds(m)) : -look(f.after(m), depth - 1));
 // level 0 to 2: how far it looks and how often it settles for something else.
 export function think(f, level, r = Math.random) {
   const l = f.moves().map(m => ({ m, v: score(f, m, level ? 2 : 1) + r() * [2.2, .6, .12][level] })).sort((a, b) => b.v - a.v);

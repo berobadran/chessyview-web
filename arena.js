@@ -1,5 +1,5 @@
 // The arena: the fight on the screen, with an arcade stick and five buttons under it.
-import { step, begin, finished, rival, CAST, A, G, f as S, SIZE, STAGE, VIEW, HZ, INTRO, FULL, L, R, U, D, HP, LP, BL, HK, LK, QUIT } from './brawl.js';
+import { step, begin, power, WORTH, finished, rival, CAST, A, G, f as S, SIZE, STAGE, VIEW, HZ, INTRO, FULL, L, R, U, D, HP, LP, BL, HK, LK, QUIT } from './brawl.js';
 import { man as paintMan, pixels, posing, warm, gem, portrait, uri, TITLE, DENSE } from './fighters.js';
 import { drawStage, drawAir, stage, TALL, FLOOR } from './stages.js';
 import { fightSound } from './sound.js';
@@ -75,7 +75,7 @@ export function arena({ h, btn, me, who, names, types, white = 0, stageNo, link 
     if ((kind === 'hit' || kind === 'smash') && k === me) buzz(kind === 'smash' ? 40 : 14); if (kind === 'clash') bits.push(...Array.from({ length: 18 }, () => ({ x: s[S.SX] / P, y: FLOOR - s[S.SY] / P, vx: (Math.random() - .5) * 6, vy: (Math.random() - .5) * 6, t: 18, c: '#ffffff', s: 2 })));
     if (more && (kind === 'hit' || kind === 'smash')) numbers.push({ x: px, y: py - 100, n: more, t: 40 });
   })(() => state());
-  const state = () => link?.sync ? link.sync.s : local || rest, rest = begin(who[0], who[1]);
+  const state = () => link?.sync ? link.sync.s : local || rest, might = types ? types.map(power) : [100, 100], rest = begin(who[0], who[1], ...might);
 
   function man(s, k, cam) {
     const o = k * SIZE, q = s[o + S.ACT], t = s[o + S.T], id = ids[k], m = q === A.SPEC ? CAST[who[k]].specials[s[o + S.MV]] : null, dir = s[o + S.DIR]; let px = snap(s[o + S.X] / P - cam), py = snap(FLOOR - s[o + S.Y] / P);
@@ -126,7 +126,7 @@ export function arena({ h, btn, me, who, names, types, white = 0, stageNo, link 
     const say = (t, a, b, n, c = 'bone', al = 'left') => { const p = carve(t, Math.round(n * DENSE), c), w = p.width / DENSE, l = p.height / DENSE; X.drawImage(p, al === 'center' ? a - w / 2 : al === 'right' ? a - w : a, b - l / 2, w, l); };
     const framed = (a, b, w, l) => { for (const [c, g] of [['#0c0a0e', 3.4], ['#6f6250', 2.7], ['#d9caa0', 2], ['#8d7a58', 1.34], ['#0c0a0e', .67]]) { X.fillStyle = c; X.fillRect(a - g, b - g, w + g * 2, l + g * 2); } };
     for (const i of [0, 1]) {
-      const hp = s[i * SIZE + S.HP], w = 112, a = i ? VIEW - 8 - 26 - 3 - w : 37; lag[i] += (hp - lag[i]) * (hp > lag[i] ? 1 : .06); framed(a, 10, w, 10); const part = (v, c) => { const z = w * v / FULL; X.fillStyle = c; X.fillRect(i ? a : a + w - z, 10, z, 10); }; X.fillStyle = '#3a1020'; X.fillRect(a, 10, w, 10); part(lag[i], '#ffd9a0'); part(hp, hp > 50 ? '#54d08a' : hp > 22 ? '#f0b43c' : '#ee5148'); X.fillStyle = 'rgba(255,255,255,.28)'; const z = w * hp / FULL; X.fillRect(i ? a : a + w - z, 10, z, 3);
+      const hp = s[i * SIZE + S.HP], w = 112, a = i ? VIEW - 8 - 26 - 3 - w : 37; lag[i] += (hp - lag[i]) * (hp > lag[i] ? 1 : .06); framed(a, 10, w, 10); const part = (v, c) => { const z = w * v / FULL; X.fillStyle = c; X.fillRect(i ? a : a + w - z, 10, z, 10); }; X.fillStyle = '#3a1020'; X.fillRect(a, 10, w, 10); part(lag[i], '#ffd9a0'); part(hp, hp > FULL * .5 ? '#54d08a' : hp > FULL * .22 ? '#f0b43c' : '#ee5148'); X.fillStyle = 'rgba(255,255,255,.28)'; const z = w * hp / FULL; X.fillRect(i ? a : a + w - z, 10, z, 3);
       const fx = i ? VIEW - 34 : 8; framed(fx, 8, 26, 26); if (faces[i].complete && faces[i].naturalWidth) X.drawImage(faces[i], fx, 8, 26, 26); say(`${names[i]}${types ? ', ' + PIECE[types[i]] : ''}`, i ? VIEW - 38 : 38, 30, 8.7, i === me ? 'gold' : 'bone', i ? 'right' : 'left');
     }
     const left = Math.ceil(s[G.TIME] / HZ); say(String(left), VIEW / 2, 17, 18, left < 10 ? 'blood' : 'bone', 'center');
@@ -153,7 +153,7 @@ export function arena({ h, btn, me, who, names, types, white = 0, stageNo, link 
     if (s[G.OVER] && s[G.OT] > 2 && !told) { told = true; over(s[G.OVER] - 1); } if (finished(s) && !ended) { ended = Date.now(); done(s[G.OVER] - 1); } draw();
   }
   const fit = () => { const w = Math.round(Math.min(1280, view.clientWidth * Math.min(3, devicePixelRatio || 1))); if (w && w !== view.width) { view.width = w; view.height = Math.round(w * TALL / VIEW); draw(); } };
-  let watcher = null; const start = () => { box.dataset.part = 'fight'; last = 0; spare = 0; if (!link) { local = begin(who[0], who[1]); cpu = rival(level); dust = null; } heard.clear(); told = false; ended = 0; fit(); };
+  let watcher = null; const start = () => { box.dataset.part = 'fight'; last = 0; spare = 0; if (!link) { local = begin(who[0], who[1], ...might); cpu = rival(level); dust = null; } heard.clear(); told = false; ended = 0; fit(); };
   // The winner is certain here, though the ending is still playing.
   const over = w => won(w === 0); const done = w => { if (link || once) return close(true); box.dataset.part = 'after'; after.replaceChildren(h('h2', {}, w === me ? 'You won the round' : `${TITLE[ids[w]]} won the round`), h('div', { class: 'acts' }, btn('ar-again', 'Fight again', start, 'main'), btn('ar-close', 'Done', () => close(true)))); after.querySelector('button').focus({ preventScroll: true }); };
   const claim = () => { won(me === 0); close(true); };
@@ -171,7 +171,7 @@ export function arena({ h, btn, me, who, names, types, white = 0, stageNo, link 
     away.hidden = !(link && exit && link.quiet > 15000 && Date.now() - began > 15000);
   };
   const began = Date.now(), away = btn('ar-away', 'Close this game for now', () => leaveIt(), 'quiet'), leaveIt = () => { close(false); exit?.(); }; away.hidden = true; if (!link) setTimeout(() => { set[1 - me] = true; say2(); }, 1500);
-  const corner = k => h('section', { class: 'corner' + (k === me ? ' mine' : ''), 'aria-label': k === me ? 'You' : names[k] }, h('div', { class: 'tablet' }, carved(h, 'h3', TITLE[ids[k]], 26, k === me ? 'gold' : 'bone', 1.5), h('small', {}, k === me ? 'You' : names[k], types && `, ${k === white ? 'White' : 'Black'}’s ${PIECE[types[k]]}`), moveList(h, who[k], k ? -1 : 1, 1.5)), slabs[k]);
+  const corner = k => h('section', { class: 'corner' + (k === me ? ' mine' : ''), 'aria-label': k === me ? 'You' : names[k] }, h('div', { class: 'tablet' }, carved(h, 'h3', TITLE[ids[k]], 26, k === me ? 'gold' : 'bone', 1.5), h('small', {}, k === me ? 'You' : names[k], types && `, ${k === white ? 'White' : 'Black'}’s ${PIECE[types[k]]}`), types && h('small', { class: 'might' }, `Strength ${WORTH[types[k]]}`), moveList(h, who[k], k ? -1 : 1, 1.5)), slabs[k]);
   const meet = h('div', { class: 'meet' }, h('h2', {}, title), corner(0), corner(1), h('div', { class: 'foot' }, status, text && h('p', {}, text), h('p', { class: 'hush' }, 'Throw: get close, hold toward them and press low punch. Uppercut: down and high punch.'), away, !link && !once && btn('ar-back', 'Cancel', () => close(false), 'quiet')));
   const strip = h('div', { class: 'strip' }, moveList(h, who[me], me ? -1 : 1, 1.2)), after = h('div', { class: 'after' }), give = btn('ar-claim', `Take the win, ${names[1 - me]} is gone`, claim); give.hidden = true;
   const leaving = carved(h, 'span', 'Give up', 13, 'ash', 1.2), out = h('button', { id: 'ar-quit', class: 'quiet', onclick: () => { if (Date.now() - quitting < 3000) { quit = true; leaving.write('Give up', 'ash'); } else { quitting = Date.now(); leaving.write('Sure?', 'blood'); setTimeout(() => { if (!gone) leaving.write('Give up', 'ash'); }, 3000); } } }, leaving);

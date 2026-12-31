@@ -40,7 +40,7 @@ html.fighting{overflow:hidden}
 #arena .corner{display:flex;flex-direction:column;gap:5px;min-width:0}
 #arena .tablet{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;padding:15px 8px 15px;text-align:center;border:0 solid transparent;border-image:var(--stone) 54 fill/27px round;image-rendering:pixelated}
 #arena .tablet h3{margin:0}#arena .tablet small{max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:.74rem;line-height:1.25;color:#c9bd9f}
-#arena .tablet .combos{gap:clamp(1px,(100dvh - 640px)*.05,10px);margin-top:4px;width:100%}
+#arena .tablet small.might{color:#ffce58}#arena .tablet .combos{gap:clamp(1px,(100dvh - 640px)*.05,10px);margin-top:4px;width:100%}
 #arena .tablet .combos li{flex-direction:column;justify-content:center;gap:0}#arena .tablet .combos .carved canvas{margin-bottom:-3px}#arena .tablet h3 canvas{margin-block:-3px -5px}
 #arena .slab{position:relative;flex:none;display:grid;place-items:center;width:100%;min-height:0;aspect-ratio:120/35;margin:0;padding:0;border:0;border-radius:0;box-shadow:none;background:var(--slab) 0 0/100% 100%;image-rendering:pixelated;opacity:1}
 #arena .slab.lit{background-image:var(--slab-lit);filter:drop-shadow(0 0 9px #ff6a2a99)}
@@ -59,7 +59,7 @@ html.fighting{overflow:hidden}
   #arena #ar-claim{position:absolute;bottom:8px;left:50%;translate:-50%}
   #arena[data-part=meet]{display:flex;align-items:center;justify-content:center}#arena[data-part=meet] .screen{width:calc(100dvh*1.4414);max-width:100%}
   #arena .meet{position:absolute;inset:0;z-index:3;background:none;grid-template-columns:200px minmax(0,1fr) 200px;grid-template-rows:auto 1fr auto;align-content:stretch;gap:4px 10px;padding:4px max(8px,env(safe-area-inset-right)) 4px max(8px,env(safe-area-inset-left))}
-  #arena .meet .corner{gap:4px;grid-row:1/4;grid-column:1;justify-content:center}#arena .meet .corner+.corner{grid-column:3}#arena .tablet{flex:none;padding-block:14px 14px}#arena .tablet .combos{gap:0;margin-top:0}
+  #arena .meet .corner{gap:4px;grid-row:1/4;grid-column:1;justify-content:center}#arena .meet .corner+.corner{grid-column:3}#arena .tablet{flex:none;padding-block:14px 14px}#arena .tablet small.might{color:#ffce58}#arena .tablet .combos{gap:0;margin-top:0}
   #arena .meet h2{grid-column:2;grid-row:2;align-self:start;margin-top:52px;font-size:.92rem;text-shadow:0 1px 3px #000,0 0 8px #000}#arena .foot{grid-column:2;grid-row:3;padding:6px 10px;background:#0d080bcc}#arena .foot p:not([role=status]){display:none}
 }
 @media (min-width:760px) and (min-height:621px){#arena .screen,#arena .bar,#arena .deck{width:min(100%,calc((100dvh - 330px)*1.4414),900px);margin-inline:auto}#arena .deck{padding-inline:30px}}

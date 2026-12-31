@@ -80,23 +80,22 @@ export function mobile({ $, h, prefs, store, isExample, points }) {
     title.textContent = v === 'review' ? $('game-title').querySelector('b')?.textContent || 'Review' : drill ? $('drill-name').querySelector('b')?.textContent : play ? $('pr-name').querySelector('b')?.textContent : NAMES[v] || '';
     // New text starts at its beginning; stepping through one lesson stays put.
     const key = v + body.dataset.tab + body.dataset.quiz + (body.dataset.tab === 'guided' ? $('panel').querySelector('h2')?.textContent : '');
-    if (key + title.textContent !== seen) { seen = key + title.textContent; for (const s of document.querySelectorAll('.side')) s.scrollTop = 0; }
+    if (key + title.textContent !== seen) { seen = key + title.textContent; for (const s of [main, ...document.querySelectorAll('.side')]) s.scrollTop = 0; }
   }
-  // Keeps the coach's words in view. Longer ones first get slightly smaller type, then room from the board, which stays that size for the rest of this screen.
-  let cut = 0, place = '';
+  // Keeps the coach's words in view. Longer ones get slightly smaller type. The board keeps the full width, and what still doesn't fit scrolls.
   function fit() {
     if (!root.classList.contains('focus')) return;
-    const here = body.dataset.view + body.dataset.tab + title.textContent + $('pr-play').dataset.n; if (here !== place) { place = here; cut = 0; root.style.setProperty('--cut', '0px'); }
     const box = [...document.querySelectorAll('.side.card')].find(s => s.offsetParent), words = box && [...box.querySelectorAll('.lesson')].at(-1); if (!words) return;
     const bar = body.dataset.tab === 'moves' && body.dataset.view === 'review' ? document.querySelector('#review .nav') : box.querySelector(':scope > .acts') || box.querySelector('#panel > .acts');
     const over = () => Math.ceil(words.getBoundingClientRect().bottom + box.scrollTop + 6 - (bar ? Math.min(innerHeight, box.getBoundingClientRect().bottom) - bar.offsetHeight : box.getBoundingClientRect().bottom));
     box.classList.remove('snug'); if (over() <= 0) return;
-    box.classList.add('snug'); const need = over(); if (need <= 0) return;
-    const wide = document.querySelector(`#${body.dataset.view === 'review' ? 'review' : body.dataset.view === 'openings' ? 'drill' : 'pr-play'} .stage`).offsetWidth;
-    cut += Math.max(0, Math.min(need, wide - Math.min(wide, innerHeight < 760 ? 205 : innerWidth * .66))); root.style.setProperty('--cut', cut + 'px');
+    box.classList.add('snug');
   }
+  // Where the whole page scrolls, it comes back up when something happens on the board.
+  const up = () => { if (main.scrollTop > 0 && root.classList.contains('focus')) main.scrollTo({ top: 0, behavior: 'smooth' }); };
+  for (const id of ['board', 'drill-board', 'pr-board']) new MutationObserver(l => { if (l.some(m => m.target.localName === 'piece' || [...m.addedNodes].some(n => n.localName === 'piece'))) up(); }).observe($(id), { childList: true, subtree: true, attributes: true, attributeFilter: ['style'] });
   for (const id of ['panel', 'drill-panel', 'pr-panel']) new MutationObserver(fit).observe($(id), { childList: true, subtree: true });
-  addEventListener('resize', () => { place = ''; fit(); });
+  addEventListener('resize', fit);
   const o = new MutationObserver(sync); o.observe(body, { attributes: true, attributeFilter: ['data-view', 'data-tab', 'data-quiz'] });
   for (const id of ['drill', 'pr-play']) o.observe($(id), { attributes: true, attributeFilter: ['hidden'] });
   for (const id of ['game-title', 'drill-name', 'pr-name', 'panel']) o.observe($(id), { childList: true });

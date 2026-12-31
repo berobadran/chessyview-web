@@ -1,5 +1,5 @@
 // Arena chess: how the board, the fights and the line between the phones come together.
-import { CAST, begin } from './brawl.js';
+import { CAST, begin, power } from './brawl.js';
 import { Fray, castOf, stageOf, think } from './fray.js';
 import { token, portrait, uri, gem, TITLE } from './fighters.js';
 import { COUNT } from './stages.js';
@@ -11,7 +11,7 @@ import { win } from './sound.js';
 import { newCode } from './wire.js';
 import { earn } from './deeds.js';
 
-export const ARENA = 'Arena chess', ARENA_RULE = 'Every kind of piece is a fighter, and the cast changes each game. When a piece attacks another, you both fight one round in the arena. If the attacker wins, it takes the piece. If the defender wins, the attacker is gone. There’s no check: beat the king to win. Play a friend, each on your own phone, or the computer.';
+export const ARENA = 'Arena chess', ARENA_RULE = 'Every kind of piece is a fighter, and the cast changes each game. When a piece attacks another, you both fight one round in the arena. If the attacker wins, it takes the piece. If the defender wins, the attacker is gone. Pieces worth more hit harder: a pawn has strength 1, a knight 3, a bishop 3.5, a rook 5, a queen 9 and the king 10. There’s no check: beat the king to win. Play a friend, each on your own phone, or the computer.';
 export const tile = h => { const i = h('i', { class: 'face', 'aria-hidden': 'true' }); i.innerHTML = portrait('gnash'); return i; };
 
 /* Pieces with faces */
@@ -91,7 +91,7 @@ export function bouts({ $, h, btn, prefs, m, me, pal, colour, send, done, closed
     if (!d) { if (on && !late) late = setTimeout(() => on?.close(true), 5000); if (!on) link = null; at = ''; if (here && g.moves.length < 2) road().poke(); return; }
     const k = key(g) + d.m; if (k !== at) {
       at = k; clearTimeout(late); late = 0; on?.close(false); const c = replay(g.moves, 'duel'), x = c.find(d.m), team = cast(g), mine = x.color === colour(), id = key(g), who = [team[x.piece], team[x.captured]];
-      const l = link = duet({ me: mine ? 0 : 1, key: k, state: begin(...who), delay: () => (road().direct ? 3 : 6), send: q => road().send(q) });
+      const l = link = duet({ me: mine ? 0 : 1, key: k, state: begin(...who, power(x.piece), power(x.captured)), delay: () => (road().direct ? 3 : 6), send: q => road().send(q) });
       l.move = x; l.team = team; link.bout = { me: mine ? 0 : 1, who, types: [x.piece, x.captured], names: mine ? [me() || 'You', pal()] : [pal(), me() || 'You'], white: x.color === 'w' ? 0 : 1, stageNo: stageOf(m.code, g.n, g.moves.length, COUNT), link: l, title: told(x, colour(), pal()), text: STAKES[mine ? 0 : 1], won: w => { round(m.code + id, w === mine); done(id, w); } };
     }
     // The fight opens by itself, once.

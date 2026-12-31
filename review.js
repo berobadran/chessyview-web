@@ -112,15 +112,16 @@ function idea(fen, line, color) {
   const mate = line.mate != null && (line.mate > 0) === (color === 'w');
   if (m.san.endsWith('#')) return { text: `${mv(m.san)} is checkmate`, kind: 'mate' };
   if (mate) return { text: `${mv(m.san)} forces mate in ${Math.abs(line.mate)}`, kind: 'mate' };
-  const gain = swing(fen, line.pv, color), f = fork(m);
-  if (gain >= 1) {
-    if (m.captured && !c.attackers(m.to, foe).length) return { text: `${mv(m.san)} takes the undefended ${NAME[m.captured]} on ${m.to}`, kind: 'win', gain };
+  // Material counts as won only if the engine's score shows it. Otherwise it comes back later, or something was given for it.
+  const gain = swing(fen, line.pv, color), f = fork(m), had = material(c, color), won = gain >= 1 && (line.sure || line.cp != null && (color === 'w' ? line.cp : -line.cp) >= 100 * had + 50 * gain);
+  if (gain >= 1 && m.captured && !c.attackers(m.to, foe).length) return { text: `${mv(m.san)} takes the undefended ${NAME[m.captured]} on ${m.to}`, kind: won ? 'win' : 'quiet', gain };
+  if (won) {
     if (f) return { text: `${mv(m.san)} forks ${f}, winning ${amount(gain)}`, kind: 'win', gain };
-    return { text: `${mv(m.san)} wins ${amount(gain)} by force`, kind: 'win', gain };
+    return { text: `${mv(m.san)} wins ${had < 0 && had + gain <= 0 ? 'back ' : ''}${amount(gain)}${had < 0 && had + gain <= 0 ? '' : ' by force'}`, kind: 'win', gain };
   }
   const say = (...t) => ({ text: `${mv(m.san)} ${pick(new Map(), 'idea', t, m.after)}`, kind: 'quiet', gain }), T = foe === 'w' ? 'White' : 'Black';
-  if (sacrifice(m)) return say(pov(winPct(line), color) < 45 ? `gives up the ${NAME[m.piece]}, but every other move is worse` : `offers the ${NAME[m.piece]}, because taking it costs more than it’s worth`);
-  if (m.captured) return say(m.captured === 'p' ? after.attackers(m.to, foe).length ? `offers a trade of pawns on ${m.to}. ${T} can take back, and nobody is ahead` : `collects the pawn on ${m.to}, and the balance holds` : `takes the ${NAME[m.captured]} on ${m.to} on good terms`);
+  if (gain <= 0 && sacrifice(m)) return say(pov(winPct(line), color) < 45 ? `gives up the ${NAME[m.piece]}, but every other move is worse` : `offers the ${NAME[m.piece]}, because taking it costs more than it’s worth`);
+  if (m.captured) return say(m.captured === 'p' ? after.attackers(m.to, foe).length ? m.piece === 'p' ? `offers a trade of pawns on ${m.to}. ${T} can take back` : `takes the pawn on ${m.to}, though ${T} can take back` : `collects the pawn on ${m.to}, and the balance holds` : `takes the ${NAME[m.captured]} on ${m.to} on good terms`);
   if (m.isKingsideCastle() || m.isQueensideCastle()) return say('gets the king to safety and brings a rook into play', `tucks the king away on ${m.to} and wakes up the rook in one move`, 'does two jobs at once: the king leaves the center before it opens, and the rook comes toward it');
   // A piece of ours that was under real attack and no longer is.
   for (const row of c.board()) for (const p of row) {
@@ -261,7 +262,7 @@ export function quickPoint(m, prev) {
   return (idea(m.before, { cp: 0, pv: [m.lan] }, m.color)?.text || m.san) + '.';
 }
 // The point of a line that is known to be good. mate: how many moves it takes, if it ends in one.
-export const gist = (fen, pv, color, mate) => idea(fen, { ...(mate ? { mate: color === 'w' ? mate : -mate } : { cp: color === 'w' ? 300 : -300 }), pv }, color)?.text;
+export const gist = (fen, pv, color, mate) => idea(fen, { ...(mate ? { mate: color === 'w' ? mate : -mate } : { cp: color === 'w' ? 300 : -300, sure: true }), pv }, color)?.text;
 export function praise(rec) {
   const g = idea(rec.before, rec.E.lines[0], rec.color);
   if (!g) return 'Good move.';

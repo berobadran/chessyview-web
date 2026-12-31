@@ -66,6 +66,8 @@ details{margin-top:16px}summary{cursor:pointer;font-weight:600;min-height:44px;d
 cg-board{background:conic-gradient(#5b98a6 25%,#e2eff1 0 50%,#5b98a6 0 75%,#e2eff1 0) 0 0/25% 25%;border-radius:4px;overflow:hidden}
 cg-board square.last-move{background:#f7c94866}cg-board square.selected{background:#ff5a3680}cg-board square.move-dest{background:radial-gradient(#0d3b4699 21%,transparent 22%);cursor:pointer}cg-board square.oc.move-dest{background:radial-gradient(transparent 78%,#0d3b4699 80%)}cg-board square.move-dest:hover{background:#0d3b4659}
 cg-board square.check{background:radial-gradient(#f00 10%,#f000 80%)}
+/* a square the coach names: laid over whatever color the square has */
+cg-board square.coach-sq:not(.selected){background-color:#ff8585cc}
 cg-board square.hint{box-shadow:inset 0 0 0 4px var(--hot)}
 .cg-wrap coords.files{left:0;bottom:1px;text-transform:none}.cg-wrap coords.files coord{text-align:left;padding-left:4px}.cg-wrap coords{color:#0c2a33;font-size:11px;font-weight:600}
 #promo{position:absolute;inset:0;z-index:300;display:grid;place-content:center;grid-auto-flow:column;gap:8px;background:#0009}#promo[hidden]{display:none}

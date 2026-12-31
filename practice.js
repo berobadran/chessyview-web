@@ -1,6 +1,7 @@
 // The Practice section: positions from the person's own games, a library of open puzzles, and bots to play against.
 import { Chess } from './vendor/chess.js';
 import { mv } from './figures.js';
+import { follow } from './squares.js';
 import { Chessground } from './vendor/chessground.js';
 import { listen, win } from './sound.js';
 import { strips } from './strips.js';
@@ -113,7 +114,7 @@ export function practiceSection({ $, h, btn, card, prefs, store, names, brushes,
   function open(d) {
     quiet(); if (D !== d) D?.leave?.(); build++; D = d; $('pr-play').dataset.n = build; $('pr-list').hidden = true; $('pr-play').hidden = false; $('pr-promo').hidden = true; for (const e of $('pr-board').querySelectorAll('.count,.look')) e.remove(); mask($('pr-board'), false, true); fray($, null);
     const fresh = !ground;
-    ground ||= listen(Chessground($('pr-board'), { drawable: { brushes }, premovable: { enabled: false }, movable: { free: false, showDests: true, events: { after: moved } }, animation: { duration: matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 200 } }));
+    ground ||= follow(listen(Chessground($('pr-board'), { drawable: { brushes }, premovable: { enabled: false }, movable: { free: false, showDests: true, events: { after: moved } }, animation: { duration: matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 200 } })), $('pr-panel'));
     if (fresh) ground.redrawAll(); scrollTo(0, 0);
   }
   function board(fen, { last, flip, mine, shapes = [], names, turned, masked = false, rules, cast }) {

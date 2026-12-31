@@ -2,6 +2,7 @@
 import { earn } from './deeds.js';
 import { Chess } from './vendor/chess.js';
 import { mv } from './figures.js';
+import { follow } from './squares.js';
 import { Chessground } from './vendor/chessground.js';
 import { listen, win } from './sound.js';
 import { strips } from './strips.js';
@@ -48,7 +49,7 @@ export function openingsSection({ $, h, btn, card, prefs, names, brushes, visibl
     color = l.color; const c = new Chess(), ms = l.moves.map(m => c.move(m));
     D = { l, ms, turns: mine(l), at: 0, slips: new Set(), said: null, note: '', hint: 0, mode: mode || (record(id) ? 'practice' : 'watch') };
     $('op-list').hidden = true; $('drill').hidden = false;
-    ground ||= listen(Chessground($('drill-board'), { drawable: { brushes }, premovable: { enabled: false }, movable: { free: false, showDests: true, events: { after: tried } }, animation: { duration: matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 200 } }));
+    ground ||= follow(listen(Chessground($('drill-board'), { drawable: { brushes }, premovable: { enabled: false }, movable: { free: false, showDests: true, events: { after: tried } }, animation: { duration: matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 200 } })), $('drill-panel'));
     begin(D.mode); ground.redrawAll(); scrollTo(0, 0);
   }
   function begin(mode) {

@@ -1,5 +1,6 @@
 import { Chess } from './vendor/chess.js';
 import { mv, figures, plain } from './figures.js';
+import { follow, tint } from './squares.js';
 import { Chessground } from './vendor/chessground.js';
 import { Engine } from './engine.js';
 import { store, prefs } from './store.js';
@@ -377,7 +378,7 @@ async function reopen(g) {
 function open(rev, depth) {
   S = { rev, depth, tab: 'overview', ply: rev.recs.length - 1, stop: -1, quiz: null, types: { by: 'rating', who: rev.side === 'wb' ? 'both' : rev.side, sel: null }, branch: [], live: null, flip: rev.side === 'b', seen: new Set(), coach: {}, q: '' };
   view('review');
-  ground ||= Sound.listen(Chessground($('board'), { movable: { free: false, showDests: true, events: { after: dropped } }, premovable: { enabled: false }, drawable: { brushes: BRUSHES }, animation: { duration: matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 180 } }));
+  ground ||= follow(Sound.listen(Chessground($('board'), { movable: { free: false, showDests: true, events: { after: dropped } }, premovable: { enabled: false }, drawable: { brushes: BRUSHES }, animation: { duration: matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 180 } })), $('panel'));
   render(); ground.redrawAll();
 }
 const fenNow = () => S.branch.at(-1)?.after ?? (S.ply < 0 ? S.rev.start : S.rev.recs[S.ply].after);
@@ -581,7 +582,7 @@ function overview() {
   const verdict = both ? 'Both sides at a glance' : score >= 90 ? 'You played a sharp game' : score >= 78 ? 'Solid, with a few slips' : score >= 60 ? 'A scrappy one, with clear things to fix' : 'A tough game with plenty to learn from';
   const who = (c, cls) => h('div', { class: 'who' }, ring(rev.acc[c], cls), h('span', {}, h('b', {}, c === me && !both ? 'You' : nm[c]), h('small', {}, 'accuracy')));
   const spot = h('div', { class: 'board' });
-  if (worst) requestAnimationFrame(() => { const best = worst.E.lines[0].pv[0], g = Chessground(spot, { viewOnly: true, coordinates: false, fen: worst.before, orientation: S?.flip ? 'black' : 'white', drawable: { brushes: BRUSHES } }); g.setAutoShapes([{ orig: worst.uci.slice(0, 2), dest: worst.uci.slice(2, 4), brush: 'bad' }, { orig: best.slice(0, 2), dest: best.slice(2, 4), brush: 'best' }]); });
+  if (worst) requestAnimationFrame(() => { const best = worst.E.lines[0].pv[0], g = Chessground(spot, { viewOnly: true, coordinates: false, fen: worst.before, orientation: S?.flip ? 'black' : 'white', drawable: { brushes: BRUSHES } }); g.setAutoShapes([{ orig: worst.uci.slice(0, 2), dest: worst.uci.slice(2, 4), brush: 'bad' }, { orig: best.slice(0, 2), dest: best.slice(2, 4), brush: 'best' }]); tint(g, spot.parentNode); });
   return [
     h('div', { class: 'hero' }, who(me, 'big'), who(foe, 'them'), h('div', { class: 'say' }, h('h2', {}, verdict),
       S.unsaved && h('p', { class: 'err' }, 'This review couldn’t be saved, so it will be gone when you leave the page.'),

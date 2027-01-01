@@ -40,7 +40,7 @@ export function openingsSection({ $, h, btn, card, prefs, names, brushes, visibl
       h('p', {}, `Watch a main line with the coach, then play it from memory. ${known ? `You know ${known} of ${all.length} lines as ${color === 'w' ? 'White' : 'Black'}.` : ''}`),
       h('div', { class: 'cards open' }, COURSE[color].map(g => card(...TONE[g.key], g.title, h('p', {}, g.about), h('ul', { class: 'bots openings' + (g.lines.length % 3 && g.lines.length < 5 ? ' two' : '') }, g.lines.map(l => {
         const r = record(l.id), n = mine(l).length, [name, kind] = inShort(l);
-        return h('li', {}, h('button', { id: 'line-' + l.id, onclick: () => open(l.id) }, emblem(l.id), h('b', {}, name), kind && h('small', {}, cap(kind)), r && h('span', { class: 'res ' + (r.clean ? 'win' : '') }, r.clean ? 'Known' : `${r.best}/${n}`)));
+        return h('li', {}, h('button', { id: 'line-' + l.id, onclick: () => open(l.id) }, emblem(l.id), h('b', {}, name), kind && h('small', {}, cap(kind)), r && h('span', { class: 'res ' + (r.clean ? 'win' : '') }, `${r.clean ? n : r.best}/${n}`)));
       }))))));
   }
   const mine = l => l.moves.map((_, i) => i).filter(i => (i % 2 === 0) === (l.color ? l.color === 'w' : color === 'w'));
@@ -82,6 +82,8 @@ export function openingsSection({ $, h, btn, card, prefs, names, brushes, visibl
     const w = D.ms[D.at];
     ground.setAutoShapes(go && D.hint ? [D.hint > 1 ? { orig: w.from, dest: w.to, brush: 'best' } : { orig: w.from, brush: 'best' }] : []);
   }
+  // One mark for each of your moves: right the first time, missed or helped, or still to come.
+  const beads = () => h('div', { class: 'beads', role: 'img', 'aria-label': `${D.turns.filter(i => i < D.at).length} of ${D.turns.length} moves played, ${D.slips.size} missed` }, D.turns.map(i => h('i', { class: D.slips.has(i) ? 'miss' : i < D.at ? 'ok' : i === D.at ? 'now' : null })));
   function coach(title, small, ...kids) {
     const icon = h('span', { class: 'chip', 'aria-hidden': 'true' }); icon.innerHTML = $('knight').outerHTML.replace(' id="knight"', '');
     return h('section', { class: 'lesson on', 'aria-label': 'Coach', 'aria-live': 'polite' }, h('h3', {}, icon, h('span', {}, h('small', {}, small), title)), kids);
@@ -100,11 +102,11 @@ export function openingsSection({ $, h, btn, card, prefs, names, brushes, visibl
     } else if (end) {
       const n = D.turns.length, good = n - D.slips.size, was = record(l.id);
       if (!D.saved) { D.saved = true; if (good === n) win($('drill-board')); save(l.id, { best: Math.max(good, was?.best || 0), clean: was?.clean || good === n }); earn('drill', l.id + new Date().toDateString()); if (good === n) earn('learned', l.id); }
-      panel.push(coach(good === n ? 'You know this line' : `${good} of ${n} moves from memory`, 'Coach', h('p', { class: 'why' }, good === n ? 'Every move right the first time.' : `The ones to look at again: ${[...D.slips].sort((a, b) => a - b).map(num).join(', ')}.`), h('p', { class: 'fix' }, h('b', {}, 'What comes next: '), l.plan)),
+      panel.push(beads(), coach(good === n ? `${n} of ${n}, you know this line` : `${good} of ${n} moves from memory`, 'Coach', h('p', { class: 'why' }, good === n ? 'Every move right the first time.' : `The ones to look at again: ${[...D.slips].sort((a, b) => a - b).map(num).join(', ')}.`), h('p', { class: 'fix' }, h('b', {}, 'What comes next: '), l.plan)),
         h('div', { class: 'acts' }, btn('d-again', 'Practice again', () => begin('practice'), good === n ? '' : 'main'), btn('d-list', 'Choose another line', list, good === n ? 'main' : '')), strip);
     } else {
       const k = D.turns.indexOf(at), go = isMine(at);
-      panel.push(h('h2', {}, go ? 'Your move' : 'Your opponent is thinking', h('small', {}, ` ${D.turns.filter(i => i < at).length} of ${D.turns.length} played`)));
+      panel.push(h('h2', {}, go ? 'Your move' : 'Your opponent is thinking', h('small', {}, go ? ` ${k + 1} of ${D.turns.length}` : ` ${D.turns.filter(i => i < at).length} of ${D.turns.length} played`)), beads());
       if (D.note) panel.push(h('p', { class: 'verdict', role: 'status' }, D.note));
       else if (go && D.hint) panel.push(h('p', { class: 'verdict', role: 'status' }, D.hint > 1 ? `It’s ${mv(ms[at].san)}.` : 'Move the marked piece.'));
       if (D.said != null) panel.push(coach(`Yes, ${mv(ms[D.said].san)}`, num(D.said), h('p', { class: 'why' }, why(D.said)), go && at - 1 > D.said && h('p', { class: 'fix' }, h('b', {}, `${l.color === 'w' ? 'Black' : 'White'} answered ${mv(ms[at - 1].san)}. `), why(at - 1))));

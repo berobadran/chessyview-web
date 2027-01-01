@@ -16,6 +16,7 @@ import { strips } from './strips.js';
 import { mobile, parts } from './mobile.js';
 import * as Deeds from './deeds.js';
 import { emblem } from './emblems.js';
+import { liquid } from './liquid.js';
 
 const $ = id => document.getElementById(id);
 function h(tag, props = {}, ...kids) {
@@ -451,6 +452,8 @@ async function tryAnswer(m) {
   }
   render();
 }
+// The question once more, as if it had never been answered.
+function afresh() { S.ply = curStop().ply - 1; S.quiz = { phase: 'ask', hint: 0, tries: [] }; setBranch([]); if (narrow()) scrollTo(0, 0); }
 function reveal() { S.quiz.phase = 'done'; S.quiz.solved = ''; S.seen.add(curStop().ply); passed(curStop()); S.branch = []; stopLive(); render(); lift(); }
 // A big moment gone through earns points once, more when the better move was found, and again when it was the last one of the game.
 function passed(rec, found) { if (isExample(S.rev)) return; const id = gameKey(S.rev), k = `${id}.${rec.ply}`; if (found) Deeds.earn('found', k); Deeds.earn('moment', k); if (S.rev.stops.every(p => S.seen.has(p))) Deeds.earn('through', id); }
@@ -540,7 +543,7 @@ function guided() {
   const rec = curStop(), q = S.quiz, v = R.voice(rec.color, S.rev.side, S.rev), bestU = rec.E.lines[0].pv[0], last = S.stop === stops.length - 1;
   const next = btn('next-stop', last ? 'Finish' : 'Next moment', () => startStop(S.stop + 1), 'main');
   const head = h('h2', {}, `Move ${rec.no}: ${v.subj} played ${mv(rec.san)} `, mark(rec.rating));
-  if (q.phase === 'done') return [strip, head, q.solved && h('p', { class: 'verdict' }, q.solved), moment(rec), liveBox(), h('div', { class: 'acts stick' }, next, S.branch.length && !S.worst ? btn('back-pos', 'Back to the position', () => setBranch([])) : null), coach(rec)];
+  if (q.phase === 'done') return [strip, head, q.solved && h('p', { class: 'verdict' }, q.solved), moment(rec), liveBox(), h('div', { class: 'acts stick' }, next, !S.worst && btn('back-pos', 'Back to the position', afresh)), coach(rec)];
   const piece = new Chess(rec.before).get(bestU.slice(0, 2)).type;
   // The question first, in big letters, beside what the move cost. The small line holds the details, or what the coach has to say about a try.
   const you = v.subj === 'You', from = Math.round(rec.wb), to = Math.round(rec.wa);
@@ -549,7 +552,7 @@ function guided() {
       h('h2', {}, h('span', {}, 'Solve: '), `what could ${you ? 'you' : v.subj} have done better?`)),
     q.phase === 'checking' ? h('p', { class: 'verdict' }, `Checking ${mv(S.branch[0].san)}…`) : q.note ? h('p', { class: 'verdict' + (q.phase === 'wrong' ? ' lesson off' : '') }, q.note) : q.hint ? h('p', { class: 'verdict' }, q.hint > 1 ? `Move the ${R.NAME[piece]} on ${bestU.slice(0, 2)}.` : `Look for a ${R.NAME[piece]} move.`)
       : h('p', { class: 'ask' }, `On move ${rec.no}, ${you ? 'you' : v.subj} played ${mv(rec.san)} `, mark(rec.rating), rec.spent != null && h('span', { class: 'wide' }, ` in ${Math.round(rec.spent)} seconds`), `, the red arrow. Play a better move for ${rec.color === 'w' ? 'White' : 'Black'} on the board.`),
-    h('div', { class: 'acts' }, q.phase === 'wrong' ? btn('retry', 'Try again', () => { q.phase = 'ask'; q.note = ''; setBranch([]); }, 'main') : btn('hint', q.hint ? 'Another hint' : 'Hint', () => { q.hint++; q.note = ''; render(); }), btn('show', 'Show me', reveal), last ? null : btn('skip', 'Skip', () => startStop(S.stop + 1), 'quiet'))];
+    h('div', { class: 'acts' }, q.phase === 'wrong' ? btn('retry', 'Try again', () => { q.phase = 'ask'; q.note = ''; setBranch([]); }, 'main') : btn('hint', q.hint ? 'Another hint' : 'Hint', () => { q.hint++; q.note = ''; render(); }), btn('show', 'Show me', reveal), S.seen.has(rec.ply) ? btn('skip', last ? 'Finish' : 'Next moment', () => startStop(S.stop + 1), 'quiet') : last ? null : btn('skip', 'Skip', () => startStop(S.stop + 1), 'quiet'))];
 }
 
 /* Moves by type: the same moves as All moves, sorted into groups */
@@ -854,3 +857,4 @@ $('with-mini').onclick = () => { leave('mini'); };
 if (practice.friend.offered()) {
   const join = () => { if (/[#&]join=/i.test(location.hash)) { leave('practice'); practice.friend.invited(); } }; addEventListener('hashchange', join); setTimeout(join);
 }
+liquid();

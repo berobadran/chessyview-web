@@ -11,7 +11,7 @@ import { win } from './sound.js';
 import { newCode } from './wire.js';
 import { earn } from './deeds.js';
 
-export const ARENA = 'Arena chess', ARENA_RULE = 'Every kind of piece is a fighter, and the cast changes each game. When a piece attacks another, you both fight one round in the arena. If the attacker wins, it takes the piece. If the defender wins, the attacker is gone. Pieces worth more hit harder: a pawn has strength 1, a knight 3, a bishop 3.5, a rook 5, a queen 9 and the king 10. There’s no check: beat the king to win. Play a friend, each on your own phone, or the computer.';
+export const ARENA = 'Arena chess', ARENA_HOOK = 'Every attack is a fight to the death!', ARENA_RULE = 'Every kind of piece is a fighter, and the cast changes each game. When a piece attacks another, you both fight one round in the arena. If the attacker wins, it takes the piece. If the defender wins, the attacker is gone. Pieces worth more hit harder: a pawn has strength 1, a knight 3, a bishop 3.5, a rook 5, a queen 9 and the king 10. There’s no check: beat the king to win. Play a friend, each on your own phone, or the computer.';
 export const tile = h => { const i = h('i', { class: 'face', 'aria-hidden': 'true' }); i.innerHTML = portrait('gnash'); return i; };
 
 /* Pieces with faces */

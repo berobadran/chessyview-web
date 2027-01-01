@@ -11,10 +11,10 @@ const KINDS = {
   learned: [40, 'Opening learned by heart', 'Openings'], applied: [30, 'Learned opening played in a game', 'Openings'], guide: [15, 'Opening guide finished', 'Openings'], drill: [5, 'Opening practised', 'Openings'],
   review: [20, 'Game reviewed', 'Reviews'], moment: [5, 'Big moment gone through', 'Reviews'], found: [10, 'Better move found yourself', 'Reviews'], through: [25, 'All big moments of a game done', 'Reviews'], sharp: [30, 'Game with 90% accuracy or more', 'Reviews'],
   bot: [10, 'Game with a bot finished', 'Games'], botwin: [50, 'Bot beaten', 'Games'], friend: [20, 'Game with a friend finished', 'Games'], friendwin: [30, 'Friend beaten', 'Games'], shared: [10, 'Game on one phone finished', 'Games'],
-  mask: [20, 'Memory chess game finished', 'Minigames'], round: [3, 'Arena round fought', 'Minigames'], fight: [12, 'Arena round won', 'Minigames'], arena: [60, 'Arena chess game won', 'Minigames'],
+  mask: [20, 'Memory chess game finished', 'Game modes'], round: [3, 'Arena round fought', 'Game modes'], fight: [12, 'Arena round won', 'Game modes'], arena: [60, 'Arena chess game won', 'Game modes'],
   day: [5, 'Day you trained', 'Showing up'],
 };
-const ORDER = ['Reviews', 'Openings', 'Puzzles', 'Games', 'Minigames', 'Showing up'], TIER = ['Bronze', 'Silver', 'Gold', 'Diamond'], BONUS = [25, 75, 200, 500];
+const ORDER = ['Reviews', 'Openings', 'Puzzles', 'Games', 'Game modes', 'Showing up'], TIER = ['Bronze', 'Silver', 'Gold', 'Diamond'], BONUS = [25, 75, 200, 500];
 const n = k => d => d.n[k] || 0, b = k => d => d.best[k] || 0, lines = ALL.length;
 const BADGES = [
   ['moments', 't-d', 'Big moments', 'Go through the big moments of your reviews', n('moment'), [10, 50, 250, 1000]],
@@ -29,7 +29,7 @@ const BADGES = [
   ['fixed', 't-q', 'Second chance', 'Put right the mistakes from your own games', n('fixed'), [5, 25, 100, 300]],
   ['bots', 's-Bots', 'Bot hunter', 'Beat different bots', b('bots'), [1, 5, 12, 20]],
   ['friend', 's-Friend', 'Good company', 'Finish games with friends', n('friend'), [1, 5, 20, 50]],
-  ['fight', 's-Minigames', 'Warrior', 'Win rounds in the arena', n('fight'), [1, 10, 50, 200]],
+  ['fight', 's-Game modes', 'Warrior', 'Win rounds in the arena', n('fight'), [1, 10, 50, 200]],
   ['arena', 't-m', 'King slayer', 'Win whole games of Arena chess', n('arena'), [1, 5, 15, 40]],
   ['mask', 'g-mask', 'Good memory', 'Finish games of Memory chess', n('mask'), [1, 5, 15, 40]],
   ['days', 's-History', 'Regular', 'Train on days in a row', b('days'), [3, 7, 30, 100]],

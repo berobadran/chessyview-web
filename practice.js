@@ -9,8 +9,8 @@ import * as R from './review.js';
 import { BOTS, pick, strength } from './bots.js';
 import { face } from './faces.js';
 import { emblem } from './emblems.js';
-import { mask, NAME as MEMORY, RULE } from './cipher.js';
-import { fray, ARENA, ARENA_RULE, tile, trials, solo } from './duel.js';
+import { mask, NAME as MEMORY, HOOK, RULE } from './cipher.js';
+import { fray, ARENA, ARENA_HOOK, ARENA_RULE, tile, trials, solo } from './duel.js';
 import { ALL } from './course.js';
 import { whyMove } from './openings.js';
 import { openGuide } from './guide.js';
@@ -95,8 +95,8 @@ export function practiceSection({ $, h, btn, card, prefs, store, names, brushes,
   /* The menu */
   async function list() {
     quiet(); D?.leave?.(); D = null; $('pr-play').hidden = true; $('pr-list').hidden = false;
-    const mini = document.body.dataset.view === 'mini'; $('pr-back').textContent = mini ? 'All minigames' : 'All practice';
-    if (mini) { build++; $('pr-list').replaceChildren(h('div', { class: 'pagehead' }, h('h2', {}, 'Minigames')), h('div', { class: 'card' }, ...minigames())); return; }
+    const mini = document.body.dataset.view === 'mini'; $('pr-back').textContent = mini ? 'All game modes' : 'All practice';
+    if (mini) { build++; $('pr-list').replaceChildren(h('div', { class: 'pagehead' }, h('h2', {}, 'Game modes')), h('div', { class: 'card' }, ...minigames())); return; }
     const me = ++build, m = mem(), g = m.game, wide = store.games.some(x => x.side !== 'wb' && !isExample(x));
     const draw = () => {
       const mine = found || [], ready = due(mine), slips = {}; for (const x of mine) slips[x.rec.theme] = (slips[x.rec.theme] || 0) + 1;
@@ -362,7 +362,7 @@ export function practiceSection({ $, h, btn, card, prefs, store, names, brushes,
   // The minigames: pick one, and its rules and invites appear below.
   function minigames() {
     const now = prefs.get().mini === 'duel' ? 'duel' : 'mask', pick = (id, icon, name) => h('button', { id: 'mini-' + id, 'aria-pressed': String(now === id), onclick: () => { prefs.set({ ...prefs.get(), mini: id }); const b = $('mini-games'); b.replaceChildren(...minigames()[0].childNodes); $('mini-' + id).focus({ preventScroll: true }); } }, icon, h('span', {}, name));
-    return [h('div', { id: 'mini-games' }, h('div', { class: 'tiles', role: 'group', 'aria-label': 'Minigames' }, pick('mask', emblem('g-mask'), MEMORY), pick('duel', tile(h), ARENA)), h('p', {}, now === 'duel' ? ARENA_RULE : RULE), ...(now === 'duel' ? arenaMenu() : friend.menu(now)))];
+    return [h('div', { id: 'mini-games' }, h('div', { class: 'tiles', role: 'group', 'aria-label': 'Game modes' }, pick('mask', emblem('g-mask'), MEMORY), pick('duel', tile(h), ARENA)), h('p', {}, now === 'duel' ? ARENA_HOOK : HOOK), h('details', { class: 'howto' }, h('summary', {}, 'How to play'), h('p', {}, now === 'duel' ? ARENA_RULE : RULE)), ...(now === 'duel' ? arenaMenu() : friend.menu(now)))];
   }
   const alone = solo({ $, h, btn, prefs, open, board, show, now: () => D, list });
   function arenaMenu() {
@@ -370,7 +370,7 @@ export function practiceSection({ $, h, btn, card, prefs, store, names, brushes,
     return [h('div', { class: 'segment', role: 'group', 'aria-label': 'Who you play' }, [[true, 'Against the computer', 'ar-bot'], [false, 'With a friend', 'ar-pal']].map(([v, t, id]) => h('button', { id, 'aria-pressed': String(bot() === v), onclick: e => { prefs.set({ ...prefs.get(), arenaBot: v }); for (const b of e.currentTarget.parentNode.children) b.setAttribute('aria-pressed', String(b === e.currentTarget)); fill(); } }, t))), box, trials({ h, btn, prefs })];
   }
   // A code can be typed under either tab. The game belongs to the one it is a game of.
-  const place = mode => { const v = mode ? 'mini' : 'practice', b = document.body.dataset; if (b.view !== v && (b.view === 'mini' || b.view === 'practice')) { b.view = v; navigate(v); $('pr-back').textContent = mode ? 'All minigames' : 'All practice'; } };
+  const place = mode => { const v = mode ? 'mini' : 'practice', b = document.body.dataset; if (b.view !== v && (b.view === 'mini' || b.view === 'practice')) { b.view = v; navigate(v); $('pr-back').textContent = mode ? 'All game modes' : 'All practice'; } };
   const friend = friends({ place, $, h, btn, card, prefs, open, board, show, review, list, now: () => D });
   $('pr-back').onclick = () => D?.back?.() || list();
   return { list, stop: () => { quiet(); D?.leave?.(); }, guide: lesson, friend };

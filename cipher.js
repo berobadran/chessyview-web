@@ -21,7 +21,7 @@ export function countdown(h, board, tick, done) {
   board.querySelector('.count')?.remove(); const el = h('div', { class: 'count', role: 'timer', 'aria-live': 'assertive' }); board.append(el); let n = 3;
   const step = () => { if (!el.isConnected) return done(false); if (!n) { el.remove(); return done(true); } el.replaceChildren(h('b', {}, String(n--))); tick?.(); setTimeout(step, 1000); }; step();
 }
-export const NAME = 'Memory chess', RULE = 'You get three seconds with a normal board. Then every piece turns into the same mystery shape, and you both have to remember which is which. Once per game, on your own turn, you can pause and see the real pieces for five seconds.';
+export const NAME = 'Memory chess', HOOK = 'Every piece goes undercover. Can you keep track of them all?', RULE = 'You get three seconds with a normal board. Then every piece turns into the same mystery shape, and you both have to remember which is which. Once per game, on your own turn, you can pause and see the real pieces for five seconds.';
 // The one look each player has, on their own turn. The line along the top of the board shows how much of it is left.
 export const LOOK = 5000;
 export function lookLine(h, board, ms) {

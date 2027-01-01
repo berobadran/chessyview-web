@@ -165,3 +165,13 @@ button.carry{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-it
 .app dialog#chat{max-height:calc(88dvh - var(--keys,0px));margin-bottom:var(--keys,0px)}
 .stepper{display:grid;grid-template-columns:1fr 1.5fr 1.5fr 1fr;gap:8px;margin:0 0 10px}.stepper button{min-height:46px;display:grid;place-items:center;padding:0;border-radius:99px}.stepper svg{width:22px;height:22px}
 .app.focus main{scroll-padding-bottom:84px}
+/* The flowing shape behind a chosen button (liquid.js) */
+.liq{isolation:isolate}.liq>.flow{position:absolute;inset:0;width:100%;height:100%;overflow:visible;z-index:-1;pointer-events:none;margin:0;padding:0;fill:none;stroke:none}.liq button,nav button svg{transition-property:color,transform}
+.flowing.flowing.flowing button,.flowing.flowing.flowing button svg{background-color:transparent!important;box-shadow:none!important}.flowing.flowing.flowing :is([aria-pressed=true],[aria-selected=true],[aria-current]){border-color:transparent!important}
+.app nav button svg{width:50px;height:28px;padding:1px 12px;border-radius:99px}.app nav [aria-current] svg{background:var(--field)}
+:is(dialog,#practice) .switch input::after{width:auto;inset:3px 23px 3px 3px;border-radius:11px;transition:left .17s cubic-bezier(.3,.7,.3,1),right .36s cubic-bezier(.3,.7,.3,1.1)}:is(dialog,#practice) .switch input:checked::after{transform:none;inset:3px 3px 3px 23px;transition:right .17s cubic-bezier(.3,.7,.3,1),left .36s cubic-bezier(.3,.7,.3,1.1)}
+@media(prefers-reduced-motion:reduce){:is(dialog,#practice) .switch input::after{transition:none!important}}
+/* How far an opening has been played: a dot for every move of yours */
+.beads{display:flex;gap:5px;margin:0 0 12px}.beads i{flex:1;max-width:34px;height:6px;border-radius:3px;background:var(--field)}.beads .ok{background:light-dark(#0d7a72,#5fd8c4)}.beads .miss{background:light-dark(#b3543f,#ff9a84)}.beads .now{background:var(--soft)}
+.howto{margin:-4px 0 14px}.howto summary{cursor:pointer;color:var(--soft);font-weight:500;padding:8px 0}.howto p{margin:4px 0 0}.howto summary::after{content:"";width:7px;height:7px;margin:-3px 0 0 9px;border:solid;border-width:0 1.7px 1.7px 0;transform:rotate(45deg);transition:transform var(--quick)}.howto[open] summary::after{transform:translateY(3px) rotate(225deg)}
+@media(max-width:350px){.app nav button{font-size:10px;letter-spacing:-.01em;padding-inline:0}}

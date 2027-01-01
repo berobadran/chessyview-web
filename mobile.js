@@ -72,7 +72,7 @@ export function mobile({ $, h, prefs, store, isExample, points }) {
   watch('pr-list', 'pr', { 'Learn with the coach': 'Coach', 'From your games': 'Your games', 'Puzzle library': 'Puzzles', 'Play a bot': 'Bots', 'Play a friend': 'Friend', 'Your bot games': 'History' });
 
   /* Which screen this is */
-  const NAMES = { games: 'My games', progress: 'My games', mini: 'Minigames', openings: 'Openings', practice: 'Practice', busy: 'Reviewing' };
+  const NAMES = { games: 'My games', progress: 'My games', mini: 'Game modes', openings: 'Openings', practice: 'Practice', busy: 'Reviewing' };
   let seen = '';
   function sync() {
     const v = body.dataset.view, drill = v === 'openings' && !$('drill').hidden, play = (v === 'practice' || v === 'mini') && !$('pr-play').hidden, focus = v === 'review' || v === 'busy' || drill || play;

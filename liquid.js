@@ -21,7 +21,7 @@ export function flow(from, to, t) {
   const reach = (b, x, y) => { const r = Math.min(b.r, b.w, b.h); return Math.abs(x) * (b.w - r) + Math.abs(y) * (b.h - r) + r; };
   const along = b => b.x * ux + b.y * uy, end = (b, way) => { let m = reach(b, ux, uy) + k; for (let j = 0; j < 40; j++) { const d = f(b.x + ux * m * way, b.y + uy * m * way); if (d < .05) break; m -= d; } return along(b) + m * way; };
   const lo = Math.min(along(a) - reach(a, ux, uy), along(b) - reach(b, ux, uy), end(b, -1)), hi = Math.max(along(a) + reach(a, ux, uy), along(b) + reach(b, ux, uy), end(a, 1));
-  const side = a.x * -uy + a.y * ux, wide = Math.max(reach(a, -uy, ux), reach(b, -uy, ux)) + k, N = 64, up = [], down = [];
+  const side = a.x * -uy + a.y * ux, wide = Math.max(reach(a, -uy, ux), reach(b, -uy, ux)) + k, N = 44, up = [], down = [];
   // Cuts across the way, closer together near the two ends. On each one, walk in from both sides until the shape begins.
   for (let i = 0; i <= N; i++) {
     const s = mix(lo, hi, (1 - Math.cos(Math.PI * i / N)) / 2);
@@ -53,9 +53,10 @@ export function liquid() {
     for (const x of all) { const s = getComputedStyle(spot(g, x === b ? old : x)).backgroundColor; if (!clear(s)) { const q = spotBox(g, x); svg.append(el('rect', { x: q.x - q.w, y: q.y - q.h, width: q.w * 2, height: q.h * 2, rx: q.r, fill: s })); } }
     svg.append(path); g.prepend(svg); g.classList.add('flowing'); m.svg = svg;
     const inset = ring ? ring[1] / 2 : 0; for (const q of [from, to]) if (inset && !q.cut) { q.w -= inset; q.h -= inset; q.r = Math.max(0, q.r - inset); q.cut = true; }
-    const time = 430 + Math.min(190, Math.hypot(to.x - from.x, to.y - from.y) * .6); let t0 = 0;
+    const time = 230 + Math.min(80, Math.hypot(to.x - from.x, to.y - from.y) * .3); let last = 0, done = 0;
     const frame = now => {
-      t0 ||= now; const t = (now - t0) / time; if (t >= 1 || !m.g.isConnected && now - t0 > 60) return stop(m);
+      // A late frame slows it down instead of making it jump.
+      done += last ? Math.min(now - last, 25) : 8; last = now; const t = done / time; if (t >= 1 || !m.g.isConnected && done > 60) return stop(m);
       const s = flow(from, to, t); path.setAttribute('d', s.d); m.now = { ...s.a, cut: inset > 0 }; m.raf = requestAnimationFrame(frame);
     };
     path.setAttribute('d', flow(from, to, 0).d); m.raf = requestAnimationFrame(frame);

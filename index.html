@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/192.png">
 <link rel="apple-touch-icon" href="icons/180.png">
-<meta name="theme-color" content="#07222a">
+<meta name="theme-color" content="#263135">
 <meta name="description" content="Review your chess games, train, and play a friend with a private code.">
 <meta property="og:title" content="Chessyview">
 <meta property="og:description" content="Review your chess games, train, and play a friend with a private code.">
@@ -26,7 +26,7 @@
 <body data-view="home">
 <header><div>
   <h1><svg id="knight" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 21h11v-2.2c0-1-.6-1.6-1.2-2.3 1.6-2.2 2-5.2 1.2-8C16.900 5 14 3.300 10.800 3.200L10 5 8.300 4.200 8.200 7 5 11.200c-.5.8-.2 1.800.6 2.200l1.500.7c.6.200 1.200.1 1.600-.4l.9-1h2.200c-.4 2.500-3.800 3.500-4.100 6.100z"/></svg>Chessyview</h1>
-  <nav aria-label="Sections"><button id="go-home" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 12h16M12 4v16"/></svg><span class="wide">Review a game</span><span class="slim">Review</span></button><button id="go-games" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14M5 12h14M5 18h14"/></svg>My games</button><button id="go-openings" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c-2-1.500-5-2-8-1.500V18c3-.5 6 0 8 1.500 2-1.500 5-2 8-1.500V4.500C17 4 14 4.500 12 6zM12 6v13.500"/></svg>Openings</button><button id="go-practice" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".6"/></svg>Practice</button><button id="go-mini" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.500 7h9c3 0 4.500 3.500 4.500 7 0 4-3.500 4.500-5 1.500l-.5-1h-7l-.5 1C6.500 18.500 3 18 3 14c0-3.500 1.500-7 4.500-7zM8 9.500v3M6.500 11h3M15.500 11h.01"/></svg>Game modes</button></nav><div class="tools"><button id="sound" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/></svg><span>Sound</span></button><button id="theme" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"></svg><span>Light</span></button></div>
+  <nav aria-label="Sections"><button id="go-home" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 12h16M12 4v16"/></svg><span class="wide">Review a game</span><span class="slim">Review</span></button><button id="go-games" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14M5 12h14M5 18h14"/></svg>My games</button><button id="go-practice" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".6"/></svg>Practice</button><button id="go-openings" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c-2-1.500-5-2-8-1.500V18c3-.5 6 0 8 1.500 2-1.500 5-2 8-1.500V4.500C17 4 14 4.500 12 6zM12 6v13.500"/></svg>Openings</button><button id="go-mini" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.500 7h9c3 0 4.500 3.500 4.500 7 0 4-3.500 4.500-5 1.500l-.5-1h-7l-.5 1C6.500 18.500 3 18 3 14c0-3.500 1.500-7 4.500-7zM8 9.500v3M6.500 11h3M15.500 11h.01"/></svg>Game modes</button></nav><div class="tools"><button id="sound" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/></svg><span>Sound</span></button><button id="theme" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"></svg><span>Light</span></button></div>
 </div></header>
 <main>
   <section id="home">
@@ -141,7 +141,7 @@
   <div id="pts-list"></div>
   <div class="acts"><button id="pts-done" type="button" class="main">Done</button></div>
 </dialog>
-<footer><span id="version">Version 1.24.0.</span> Analysis by <a href="https://stockfishchess.org">Stockfish 19</a> (GPLv3, <a href="https://github.com/nmrugg/stockfish.js">browser build and source</a>). Board by <a href="https://github.com/lichess-org/chessground">Chessground</a>, opening names from <a href="https://github.com/lichess-org/chess-openings">lichess-org</a>, puzzles from the <a href="https://database.lichess.org/#puzzles">Lichess puzzle database</a> (CC0), accuracy by <a href="https://lichess.org/page/accuracy">Lichess’s method</a>.</footer>
+<footer><span id="version">Version 1.25.0.</span> Analysis by <a href="https://stockfishchess.org">Stockfish 19</a> (GPLv3, <a href="https://github.com/nmrugg/stockfish.js">browser build and source</a>). Board by <a href="https://github.com/lichess-org/chessground">Chessground</a>, opening names from <a href="https://github.com/lichess-org/chess-openings">lichess-org</a>, puzzles from the <a href="https://database.lichess.org/#puzzles">Lichess puzzle database</a> (CC0), accuracy by <a href="https://lichess.org/page/accuracy">Lichess’s method</a>.</footer>
 <script type="module" src="app.js"></script>
 <script type="module" src="web.js"></script>
 </body>

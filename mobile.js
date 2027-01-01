@@ -29,7 +29,7 @@ export function mobile({ $, h, prefs, store, isExample, points }) {
   // The sheet follows a finger pulling it down: from the little bar at any time, from the rest of it once it's scrolled to the top.
   for (const dialog of document.querySelectorAll('dialog.card')) {
   const grip = h('div', { class: 'grip', 'aria-hidden': 'true' }); dialog.prepend(grip); let pull = null;
-  const slide = (y, ease) => { dialog.style.transition = ease && !matchMedia('(prefers-reduced-motion:reduce)').matches ? 'transform .22s cubic-bezier(.2,.7,.3,1)' : 'none'; dialog.style.transform = y ? `translateY(${y}px)` : ''; dialog.style.setProperty('--dim', String(Math.max(0, 1 - y / dialog.offsetHeight))); };
+  const slide = (y, ease) => { dialog.style.transition = ease && !matchMedia('(prefers-reduced-motion:reduce)').matches ? 'transform .17s cubic-bezier(.2,.7,.3,1)' : 'none'; dialog.style.transform = y ? `translateY(${y}px)` : ''; dialog.style.setProperty('--dim', String(Math.max(0, 1 - y / dialog.offsetHeight))); };
   dialog.addEventListener('touchstart', e => { const t = e.touches[0]; pull = e.touches.length === 1 && t.clientY >= dialog.getBoundingClientRect().top ? { x: t.clientX, y: t.clientY, bar: e.target === grip, on: false, y0: t.clientY, t0: e.timeStamp, d: 0, v: 0 } : null; }, { passive: true });
   dialog.addEventListener('touchmove', e => {
     if (!pull) return; const t = e.touches[0], d = t.clientY - pull.y;

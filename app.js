@@ -707,7 +707,7 @@ function graph(svg = $('graph')) {
   const { evals, recs, side } = S.rev, x = i => i / (evals.length - 1) * (W - 12) + 6, y = e => H - 4 - R.winPct(e.lines[0]) / 100 * (H - 8), NS = 'http://www.w3.org/2000/svg';
   const el = (t, a) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); return e; };
   svg.replaceChildren(el('path', { fill: '#cfe8e4', d: `M0 ${H}L0 ${y(evals[0]).toFixed(1)}` + evals.map((e, i) => `L${x(i).toFixed(1)} ${y(e).toFixed(1)}`).join('') + `L${W} ${y(evals.at(-1)).toFixed(1)}L${W} ${H}Z` }),
-    el('line', { x1: 0, x2: W, y1: H / 2, y2: H / 2, stroke: '#7fa6ae', 'stroke-dasharray': '3 4' }),
+    el('line', { x1: 0, x2: W, y1: H / 2, y2: H / 2, stroke: '#7A9E9F', 'stroke-dasharray': '3 4' }),
     el('line', { x1: x(S.ply + 1), x2: x(S.ply + 1), y1: 0, y2: H, stroke: '#ff5a36', 'stroke-width': 2 }),
     ...recs.filter(r => side.includes(r.color) && (r.rating === 'blunder' || r.rating === 'mistake')).map(r => el('circle', { cx: x(r.ply + 1), cy: y(evals[r.ply + 1]), r: 5, fill: r.rating === 'blunder' ? '#e0203c' : '#f08020', stroke: '#fff', 'stroke-width': 1.5 })));
 }

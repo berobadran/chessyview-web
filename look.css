@@ -181,7 +181,8 @@ button.carry{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-it
 .lesson{background:light-dark(color-mix(in srgb,#FFD166 24%,#fbfdf4),color-mix(in srgb,#FFD166 9%,#324045));border-color:color-mix(in srgb,var(--hot) 36%,transparent)}.lesson.on{background:light-dark(color-mix(in srgb,#B8D8D8 40%,#fbfdf4),color-mix(in srgb,#7A9E9F 24%,#324045));border-color:color-mix(in srgb,#7A9E9F 60%,transparent)}
 .res.win{background:light-dark(#cfe4e2,#4F6367);color:light-dark(#2c4a4d,#d5ebea)}.res.loss{background:color-mix(in srgb,var(--peach) 20%,var(--card));color:light-dark(#8c3b32,#ffc2bd)}
 .unread{background:var(--act);color:var(--on-act)}
-.app nav [aria-current] svg{background:var(--raise);color:light-dark(#1d2628,#FFD166)}.app nav #go-practice{font-size:12px;font-weight:600;gap:1px}.app nav #go-practice svg{width:62px;height:34px;padding:1px 15px}
-@media(max-width:350px){.app nav #go-practice{font-size:11px}.app nav #go-practice svg{width:54px;padding:1px 11px}}
+.app nav [aria-current] svg{background:var(--raise);color:light-dark(#1d2628,#FFD166)}.app nav #go-practice{font-size:12px;font-weight:600;gap:0}.app nav #go-practice svg{width:54px;height:54px;padding:5px;margin-top:-20px;stroke-width:1.400}
+/* The bar rises in a curve around the bigger icon in its middle: the outline first, then the same shape one pixel lower in the color of the bar. */
+.app nav{isolation:isolate}.app nav::before,.app nav::after{content:"";position:absolute;z-index:-2;left:50%;top:-22px;width:108px;height:32px;margin-left:-54px;clip-path:path("M0 21C12 21 21 20.500 27 13.300A34 34 0 0 1 81 13.300C87 20.500 96 21 108 21V32H0Z");background:linear-gradient(var(--hair),var(--hair)),var(--bg);pointer-events:none}.app nav::after{top:-21px;background:var(--bg)}.app:not(.focus) main{padding-bottom:34px}
 cg-board{box-shadow:0 0 0 1px light-dark(#7A9E9F66,transparent)}
 .solve h2 span{color:light-dark(#7a5600,var(--act))}button.main:hover,.button.main:hover{background:color-mix(in srgb,var(--act) 88%,#fff)}

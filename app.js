@@ -90,7 +90,7 @@ function ring(pct, cls = '') {
 const hbars = (rows, cls) => h('ul', { class: 'bars' }, rows.map(([l, v]) => h('li', {}, h('div', {}, h('span', {}, l), h('span', {}, Math.round(v) + '%')), h('i', { class: cls, style: `width:${v}%` }))));
 const segment = (id, label, opts, now, set) => h('div', { class: 'segment', role: 'group', 'aria-label': label }, opts.map(([v, t]) => h('button', { id: id + '-' + v, 'aria-pressed': String(v === now), onclick: () => { set(v); library(); $(id + '-' + v)?.focus(); } }, t)));
 const openings = openingsSection({ $, h, btn, card, prefs, names, brushes: BRUSHES, visible: () => document.body.dataset.view === 'openings', guide: id => { leave('practice'); practice.guide(id); } });
-const practice = practiceSection({ $, h, btn, card, prefs, store, names, brushes: BRUSHES, engine: () => engine, navigate, isExample: g => isExample(g), review: reviewPgn, drill: id => { leave('openings'); openings.open(id, 'practice'); } });
+const practice = practiceSection({ $, h, btn, card, prefs, store, names, brushes: BRUSHES, engine: () => engine, navigate, isExample: g => isExample(g), review: reviewPgn, drill: (id, mode = 'practice', from) => { leave('openings'); openings.open(id, mode, from); } });
 // Opens the finished review if this game has one, or analyses it now.
 function reviewPgn(pgn, color) {
   const old = store.games.find(g => g.pgn.trim() === pgn.trim()); if (old) return reopen(old);

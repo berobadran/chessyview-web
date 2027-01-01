@@ -8,7 +8,7 @@ import { earn } from './deeds.js';
 const parse = a => ({ lines: [{ [a[0] === 'm' ? 'mate' : 'cp']: a[1], pv: a[2].split(' ').filter(Boolean) }] }), other = c => c === 'w' ? 'b' : 'w', NAME = { w: 'White', b: 'Black' };
 // Good reasons for each side of the course, said in different ways.
 const say = (used, key, seed, ...o) => pick(used, key, o, seed);
-export function openGuide({ h, btn, open, board, show, coach, arrow, quiet, current, practise, another, back, why }, l, data, total) {
+export function openGuide({ h, btn, open, board, show, coach, arrow, quiet, current, practise, another, back, why, keep }, l, data, total, from) {
   const c = new Chess(), ms = l.moves.map(m => c.move(m)), d = data.lines[l.id], used = new Map(), flip = l.color === 'b', you = R.voice(l.color, l.color), them = R.voice(other(l.color), l.color);
   const me = { fen: () => ms[0].before, move() {}, foe: NAME[other(l.color)] }; let part = 'idea', at = 0, k = 0, step = 0, timer = 0;
   const num = (i, san) => `${(i >> 1) + 1}${i % 2 ? '…' : '.'} ${san}`, name = `${l.name}`;
@@ -66,6 +66,7 @@ export function openGuide({ h, btn, open, board, show, coach, arrow, quiet, curr
     const el = h('div', { class: 'line played' }, list.map((m, i) => h('button', { 'aria-current': i === now - 1 || null, onclick: () => jump(i) }, (i % 2 ? '' : i / 2 + 1 + '. ') + m.san)));
     requestAnimationFrame(() => { const cur = el.querySelector('[aria-current]'); if (cur) el.scrollLeft = cur.offsetLeft - el.offsetLeft - el.clientWidth / 2; }); return el;
   }
-  const draw = () => { if (live()) ({ idea, moves, slips, games })[part](); };
+  if (from && PARTS.some(([v]) => v === from.part)) { part = from.part; const n = (x, max) => Number.isInteger(x) && x >= 0 && x <= max ? x : 0; k = n(from.n, (part === 'games' ? d.games : d.mis).length - 1); at = n(from.at, part === 'games' ? d.games[k].ms.split(' ').length : ms.length); step = part === 'slips' ? n(from.step, 1) : 0; }
+  const draw = () => { if (live()) keep?.({ part, at, n: k, step, of: part === 'moves' ? ms.length : part === 'games' ? d.games.length : d.mis.length }); if (live()) ({ idea, moves, slips, games })[part](); };
   open(me); draw();
 }

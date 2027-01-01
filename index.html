@@ -130,12 +130,18 @@
   <label class="switch"><span>Sounds</span><input id="sound-on" type="checkbox"></label>
   <div class="acts"><button id="set-done" type="button" class="main">Done</button></div>
 </dialog>
+<dialog id="chat" class="card" aria-labelledby="chat-title">
+  <h2 id="chat-title" tabindex="-1" autofocus>Chat</h2><button id="chat-shut" type="button" aria-label="Close the chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div id="chat-list" role="log" aria-live="polite"></div>
+  <div class="chat-foot"><div id="chat-quick" role="group" aria-label="Quick messages"></div>
+  <form id="chat-form"><input id="chat-text" maxlength="200" autocomplete="off" enterkeyhint="send" placeholder="Write a message" aria-label="Your message"><button type="submit" class="main">Send</button></form></div>
+</dialog>
 <dialog id="points" class="card" aria-labelledby="pts-title">
   <h2 id="pts-title" tabindex="-1" autofocus>How points work</h2>
   <div id="pts-list"></div>
   <div class="acts"><button id="pts-done" type="button" class="main">Done</button></div>
 </dialog>
-<footer><span id="version">Version 1.22.1.</span> Analysis by <a href="https://stockfishchess.org">Stockfish 19</a> (GPLv3, <a href="https://github.com/nmrugg/stockfish.js">browser build and source</a>). Board by <a href="https://github.com/lichess-org/chessground">Chessground</a>, opening names from <a href="https://github.com/lichess-org/chess-openings">lichess-org</a>, puzzles from the <a href="https://database.lichess.org/#puzzles">Lichess puzzle database</a> (CC0), accuracy by <a href="https://lichess.org/page/accuracy">Lichess’s method</a>.</footer>
+<footer><span id="version">Version 1.23.0.</span> Analysis by <a href="https://stockfishchess.org">Stockfish 19</a> (GPLv3, <a href="https://github.com/nmrugg/stockfish.js">browser build and source</a>). Board by <a href="https://github.com/lichess-org/chessground">Chessground</a>, opening names from <a href="https://github.com/lichess-org/chess-openings">lichess-org</a>, puzzles from the <a href="https://database.lichess.org/#puzzles">Lichess puzzle database</a> (CC0), accuracy by <a href="https://lichess.org/page/accuracy">Lichess’s method</a>.</footer>
 <script type="module" src="app.js"></script>
 <script type="module" src="web.js"></script>
 </body>

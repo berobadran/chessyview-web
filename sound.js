@@ -24,6 +24,7 @@ const SOUNDS = {
   move: () => knock(0), castle: () => { knock(0); knock(.11, { tone: 170 }); },
   capture: () => { knock(0, { tone: 240, bright: 3200, gain: .65 }); knock(.045, { tone: 150, gain: .5, long: .1 }); },
   check: () => { knock(0); chime(.05, 784); }, mate: () => { knock(0, { gain: .65 }); chime(.06, 523, .16, .5); chime(.18, 392, .16, .7); },
+  note: () => { chime(0, 880, .1, .18); chime(.09, 1175, .1, .28); },
   // The right answer: a quick climb up a major chord that ends in a held, sparkling top note. Nothing else climbs.
   win: () => { [523, 659, 784, 1047].forEach((hz, i) => chime(.14 + i * .085, hz, .2, .3)); for (const hz of [784, 1047, 1319]) chime(.5, hz, .13, .95); [2093, 2637, 3136].forEach((hz, i) => chime(.56 + i * .07, hz, .05, .5)); },
 };

@@ -15,6 +15,7 @@ import { ALL } from './course.js';
 import { whyMove } from './openings.js';
 import { openGuide } from './guide.js';
 import { friends } from './friend.js';
+import { recent, mark } from './recent.js';
 import * as Deeds from './deeds.js';
 import { notice, nudge, pick as word } from './coach.js';
 
@@ -74,6 +75,23 @@ export function practiceSection({ $, h, btn, card, prefs, store, names, brushes,
     keep({ mine: { ...m, [id]: { box: b, due: Date.now() + (WAIT[b] - (b ? .3 : 0)) * DAY } } });
   }
 
+  /* What was going on last, as one big button */
+  // Each kind says what it's called and how to go on, or nothing when it can't go on any more.
+  const GOING = {
+    guide: x => { const l = ALL.find(l => l.id === x.id); return l && { pic: emblem(l.id), title: l.name, sub: { moves: x.at ? `Coach, move ${x.at} of ${x.of}` : 'Coach, the moves', slips: `Coach, mistake ${x.n + 1} of ${x.of}`, games: `Coach, famous game ${x.n + 1} of ${x.of}` }[x.part] || 'Opening with the coach', go: () => lesson(l.id, x) }; },
+    drill: x => { const l = ALL.find(l => l.id === x.id); return l && { pic: emblem(l.id), title: l.name, sub: `${x.mode === 'watch' ? 'Watching the line' : 'From memory'}${x.at ? `, move ${x.at} of ${l.moves.length}` : ''}`, go: () => drill(l.id, x.mode, x) }; },
+    train: x => ({ pic: emblem(x.guided ? 's-Puzzles' : 't-' + (x.codes?.length === 1 ? x.codes : 'x')), title: x.guided ? 'Puzzles with the coach' : x.title || (THEMES[x.codes]?.[0] ?? 'Mixed puzzles'), sub: x.puzzle ? 'Your puzzle is still open' : x.guided ? 'On to the next one' : `On to the next one, level ${Math.round(mem().rating)}`, go: () => train(x.codes || '', x.title, x.guided, x.puzzle) }),
+    mine: () => { const n = found && due(found).length; return !store.games.length || found && !n ? null : { pic: emblem('s-Your games'), title: 'Positions from your games', sub: n ? `${n} still to solve` : 'Your own mistakes, solved better', go: async () => { found ||= await mistakes(); const l = due(found); l.length ? own10(l) : list(); } }; },
+    bot: () => { const g = mem().game, b = g && BOTS.find(b => b.id === g.bot); return b && { pic: face(b.id), title: `Your game against ${b.name}`, sub: `Move ${(g.moves.length >> 1) + 1}, you have ${g.side === 'w' ? 'White' : 'Black'}`, go: () => resume(g) }; },
+    friend: x => { const f = friend.going(x.code); return f && { pic: emblem('s-Friend'), title: `Your game with ${f.who}`, sub: (f.mine ? 'Your move' : 'Their move') + (f.unread ? `, ${f.unread} new message${f.unread > 1 ? 's' : ''}` : ''), go: f.go }; },
+    shared: () => { const s = friend.table.going(); return s && { pic: emblem('s-Friend'), title: 'Your game on this phone', sub: `Move ${(s.n >> 1) + 1}, ${s.time.toLowerCase()}`, go: s.go }; },
+  };
+  function carry() {
+    let x = null; for (const r of [...recent(), { k: 'bot' }, { k: 'guide', id: mem().guide }]) { x = Object.hasOwn(GOING, r.k) ? GOING[r.k](r) : null; if (x) break; } if (!x) return '';
+    const play = h('i', { class: 'onward', 'aria-hidden': 'true' }); play.innerHTML = '<svg viewBox="0 0 24 24"><path d="M9 6l9 6-9 6z"/></svg>';
+    return h('button', { class: 'carry', id: 'pr-carry', onclick: () => x.go() }, x.pic, h('span', {}, h('small', {}, 'Continue'), h('b', {}, x.title), h('small', {}, x.sub)), play);
+  }
+
   /* The menu */
   async function list() {
     quiet(); D?.leave?.(); D = null; $('pr-play').hidden = true; $('pr-list').hidden = false;
@@ -91,12 +109,11 @@ export function practiceSection({ $, h, btn, card, prefs, store, names, brushes,
           top && h('small', {}, `Your most common slip is ${R.THEMES[top].label.toLowerCase()}, so similar puzzles train that.`)];
       const chips = h('div', { class: 'tiles', role: 'group', 'aria-label': 'Kind of puzzle' }, [['', 'Mixed'], ...Object.entries(THEMES).map(([k, v]) => [k, v[0]])].map(([k, t]) => h('button', { id: 'th-' + k, 'aria-pressed': String(theme === k), onclick: () => { theme = k; draw(); $('th-' + k).focus(); } }, emblem('t-' + (k || 'x')), h('span', {}, t))));
       const hard = h('div', { class: 'segment', role: 'group', 'aria-label': 'Difficulty' }, [[-250, 'Easier'], [0, 'My level'], [250, 'Harder']].map(([v, t]) => h('button', { id: 'lv' + v, 'aria-pressed': String(level === v), onclick: () => { level = v; draw(); $('lv' + v).focus(); } }, t)));
-      const past = m.bots.slice(0, 5), next = ALL.find(l => l.id === m.guide);
-      $('pr-list').replaceChildren(h('div', { class: 'pagehead' }, h('h2', {}, 'Practice')),
+      const past = m.bots.slice(0, 5);
+      $('pr-list').replaceChildren(h('div', { class: 'pagehead' }, h('h2', {}, 'Practice')), carry(),
         h('div', { class: 'cards open' }, card('book', 'teal', 'Learn with the coach', h('p', {}, 'The coach sits next to you and explains every step.'),
             h('div', { class: 'acts learn' }, btn('pr-opening', 'Random opening', () => lesson(), 'main'), btn('pr-puzzle', 'Random puzzle', () => train('', 'Puzzle with the coach', true), 'main')),
             h('p', {}, h('b', {}, 'Openings: '), 'the idea, every move, the mistakes people really make, and famous games to play through.'), h('p', {}, h('b', {}, 'Puzzles: '), 'hints that make you think, and afterwards why the answer works and why other moves don’t.'),
-            next && btn('pr-guide', `Go back to ${next.name}`, () => lesson(next.id), 'link'),
             h('label', { for: 'pr-pick' }, 'Or choose an opening'), h('select', { id: 'pr-pick', onchange: e => e.target.value && lesson(e.target.value) }, h('option', { value: '' }, 'All openings'), ...[['w', 'As White'], ['b', 'As Black']].map(([c, t]) => h('optgroup', { label: t }, ALL.filter(l => l.color === c).map(l => h('option', { value: l.id }, l.name)))))),
           card('chat', 'teal', 'Play a friend', ...friend.menu(), friend.past()),
           card('target', 'coral', 'From your games', ...own),
@@ -147,6 +164,7 @@ export function practiceSection({ $, h, btn, card, prefs, store, names, brushes,
 
   /* Puzzles from the person's games: any move that keeps the position counts */
   function own10(l) {
+    mark({ k: 'mine' });
     const queue = l.slice(0, 10), total = queue.length; let right = 0;
     const next = () => {
       const x = queue.shift(); if (!x) return finish();
@@ -185,20 +203,21 @@ export function practiceSection({ $, h, btn, card, prefs, store, names, brushes,
 
   /* An opening with the coach. The same one doesn't come back until the others have had a turn. */
   let library2 = null;
-  async function lesson(id) {
+  async function lesson(id, from) {
     const data = library2 ||= await guides().catch(() => null); if (!data) { $('pr-opening').textContent = 'The guide didn’t load. Try again'; return; }
     const m = mem(); let seen = m.guided || []; if (!id) { let pool = ALL.filter(l => !seen.includes(l.id)); if (!pool.length) { seen = []; pool = ALL.filter(l => l.id !== m.guide); } id = pool[Math.floor(Math.random() * pool.length)].id; }
     keep({ guide: id, guided: [...new Set([...seen, id])] });
-    openGuide({ h, btn, open, board, show, coach, arrow, current: () => D, practise: drill, another: () => lesson(), why: whyMove }, ALL.find(l => l.id === id), data, data.n);
+    openGuide({ h, btn, open, board, show, coach, arrow, current: () => D, practise: drill, another: () => lesson(), why: whyMove, keep: x => mark({ k: 'guide', id, ...x }) }, ALL.find(l => l.id === id), data, data.n, from);
   }
 
   /* The library */
-  async function train(codes, title, guided) {
+  async function train(codes, title, guided, first) {
     const all = await get().catch(() => null);
     if (!all) { $('pr-lib').textContent = 'The puzzles didn’t load. Try again'; return; }
     const name = title || (codes ? THEMES[codes][0] : 'Mixed puzzles');
     let streak = 0; const used = new Map();
     const next = () => {
+      const same = first && all.find(p => p.id === first); first = null; if (same) return play(same);
       const m = mem(), want = m.rating + level, seen = new Set(m.seen);
       let pool = all.filter(p => (!codes || [...codes].some(c => p.themes.includes(c))) && !seen.has(p.id));
       if (!pool.length) { keep({ seen: [] }); pool = all.filter(p => !codes || [...codes].some(c => p.themes.includes(c))); }
@@ -209,8 +228,9 @@ export function practiceSection({ $, h, btn, card, prefs, store, names, brushes,
       const c = new Chess(p.fen), ms = p.moves.map(u => c.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] })), color = ms[1].color;
       const me = { at: 0, hint: 0, tips: [], slip: false, phase: 'ask', fen: () => me.at ? ms[me.at - 1].after : p.fen };
       const turns = ms.map((_, i) => i).filter(i => i % 2), side = color === 'w' ? 'White' : 'Black';
+      const noted = id => mark({ k: 'train', codes, title, guided: !!guided, puzzle: id }); noted(p.id);
       const settle = right => {
-        if (me.kept) return; me.kept = true;
+        if (me.kept) return; me.kept = true; noted(null);
         if (guided) { Deeds.earn(right ? 'coached' : 'tried'); const m = mem(); return keep({ seen: [...m.seen, p.id].slice(-3000) }); }  // with the coach nothing is scored
         const m = mem(), k = m.played < 20 ? 48 : 24, exp = 1 / (1 + 10 ** ((p.rating - m.rating) / 400));
         me.delta = Math.round(Math.max(400, m.rating + k * (right - exp)) - m.rating); keep({ rating: m.rating + me.delta, played: m.played + 1, seen: [...m.seen, p.id].slice(-3000) });
@@ -302,7 +322,7 @@ export function practiceSection({ $, h, btn, card, prefs, store, names, brushes,
       if (me.quit) me.quit = false; else do c.undo(); while (!mine() && c.history().length);
       saveGame(); draw(); mine() ? guide() : answer();
     };
-    const saveGame = () => keep({ game: c.history().length ? { bot: b.id, side, moves: c.history(), feel: me.feel } : undefined });
+    const saveGame = () => { if (c.history().length) mark({ k: 'bot' }); save2(); }, save2 = () => keep({ game: c.history().length ? { bot: b.id, side, moves: c.history(), feel: me.feel } : undefined });
     const coached = () => mem().coach;
     const best = async () => { const f = c.fen(); if (me.E?.f !== f) { const e = await look(f, { depth: 14, ms: 1500 }); me.E = { f, e }; } return me.E.e; };
     // What to think about on this move, chosen from the position alone.
@@ -352,6 +372,6 @@ export function practiceSection({ $, h, btn, card, prefs, store, names, brushes,
   // A code can be typed under either tab. The game belongs to the one it is a game of.
   const place = mode => { const v = mode ? 'mini' : 'practice', b = document.body.dataset; if (b.view !== v && (b.view === 'mini' || b.view === 'practice')) { b.view = v; navigate(v); $('pr-back').textContent = mode ? 'All minigames' : 'All practice'; } };
   const friend = friends({ place, $, h, btn, card, prefs, open, board, show, review, list, now: () => D });
-  $('pr-back').onclick = list;
+  $('pr-back').onclick = () => D?.back?.() || list();
   return { list, stop: () => { quiet(); D?.leave?.(); }, guide: lesson, friend };
 }

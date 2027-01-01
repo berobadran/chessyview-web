@@ -66,7 +66,7 @@ export function mobile({ $, h, prefs, store, isExample, points }) {
     const cards = [...box.querySelectorAll(':scope > .cards > .card')]; if (cards.length < 2) return;
     const names = cards.map(c => c.querySelector('h3').textContent), now = names.includes(parts[key]) ? parts[key] : names[0];
     const row = h('div', { class: 'parts tiles', style: `--n:${names.length > 5 ? 3 : names.length}`, role: 'group', 'aria-label': 'Sections' }, names.map(n => h('button', { 'aria-pressed': String(n === now), onclick: () => { parts[key] = n; box.querySelector('.parts').remove(); pickPart(box, key, short); main.scrollTo(0, 0); } }, emblem('s-' + (short[n] || n)), h('span', {}, short[n] || n))));
-    cards.forEach((c, i) => c.hidden = names[i] !== now); box.querySelector('.pagehead').after(row);
+    cards.forEach((c, i) => c.hidden = names[i] !== now); (box.querySelector('.carry') || box.querySelector('.pagehead')).after(row);
   };
   const watch = (id, key, short) => new MutationObserver(() => { if (!$(id).querySelector('.parts')) pickPart($(id), key, short); }).observe($(id), { childList: true });
   watch('pr-list', 'pr', { 'Learn with the coach': 'Coach', 'From your games': 'Your games', 'Puzzle library': 'Puzzles', 'Play a bot': 'Bots', 'Play a friend': 'Friend', 'Your bot games': 'History' });

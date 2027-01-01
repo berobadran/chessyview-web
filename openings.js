@@ -1,4 +1,5 @@
 // The Openings section: a list of main lines by color and character, and a board to watch or practice each one.
+import { mark, unmark } from './recent.js';
 import { earn } from './deeds.js';
 import { Chess } from './vendor/chess.js';
 import { mv } from './figures.js';
@@ -44,16 +45,17 @@ export function openingsSection({ $, h, btn, card, prefs, names, brushes, visibl
   }
   const mine = l => l.moves.map((_, i) => i).filter(i => (i % 2 === 0) === (l.color ? l.color === 'w' : color === 'w'));
 
-  function open(id, mode) {
+  function open(id, mode, from) {
     const l = ALL.find(x => x.id === id); if (!l) return;
     color = l.color; const c = new Chess(), ms = l.moves.map(m => c.move(m));
     D = { l, ms, turns: mine(l), at: 0, slips: new Set(), said: null, note: '', hint: 0, mode: mode || (record(id) ? 'practice' : 'watch') };
     $('op-list').hidden = true; $('drill').hidden = false;
     ground ||= follow(listen(Chessground($('drill-board'), { drawable: { brushes }, premovable: { enabled: false }, movable: { free: false, showDests: true, events: { after: tried } }, animation: { duration: matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 200 } })), $('drill-panel'));
-    begin(D.mode); ground.redrawAll(); scrollTo(0, 0);
+    begin(D.mode, from); ground.redrawAll(); scrollTo(0, 0);
   }
-  function begin(mode) {
-    clearTimeout(timer); Object.assign(D, { mode, at: 0, slips: new Set(), said: null, note: '', hint: 0, saved: false });
+  // from: where this line was left, and which moves had been missed until then.
+  function begin(mode, from) {
+    clearTimeout(timer); Object.assign(D, { mode, at: 0, slips: new Set((from?.slips || []).filter(Number.isInteger)), said: null, note: '', hint: 0, saved: false }); if (from?.at > 0 && from.at < D.ms.length) D.at = from.at;
     draw(); if (mode === 'practice') reply();
   }
   const isMine = i => D.turns.includes(i), num = i => `${(i >> 1) + 1}${i % 2 ? '…' : '.'} ${mv(D.ms[i].san)}`;
@@ -85,7 +87,7 @@ export function openingsSection({ $, h, btn, card, prefs, names, brushes, visibl
     return h('section', { class: 'lesson on', 'aria-label': 'Coach', 'aria-live': 'polite' }, h('h3', {}, icon, h('span', {}, h('small', {}, small), title)), kids);
   }
   function draw() {
-    const { l, ms, mode, at } = D, end = at >= ms.length, focus = document.activeElement?.id;
+    const { l, ms, mode, at } = D, end = at >= ms.length, focus = document.activeElement?.id; if (end) unmark('drill'); else mark({ k: 'drill', id: l.id, mode, at, slips: [...D.slips] });
     const seg = h('div', { class: 'segment', role: 'group', 'aria-label': 'Mode' }, [['watch', 'Watch'], ['practice', 'Practice']].map(([v, t]) => h('button', { id: 'dm-' + v, 'aria-pressed': String(v === mode), onclick: () => begin(v) }, t)));
     $('drill-name').replaceChildren(h('b', {}, l.name), h('small', {}, `You play ${l.color === 'w' ? 'White' : 'Black'}. ${l.about}`));
     const shown = mode === 'watch' ? ms.length : at;

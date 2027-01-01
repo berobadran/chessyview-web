@@ -3,7 +3,7 @@ import { mark, unmark } from './recent.js';
 import { earn } from './deeds.js';
 import { Chess } from './vendor/chess.js';
 import { mv } from './figures.js';
-import { follow } from './squares.js';
+import { says, coachBox, finished } from './say.js';
 import { Chessground } from './vendor/chessground.js';
 import { listen, win } from './sound.js';
 import { strips } from './strips.js';
@@ -22,6 +22,8 @@ export const IN_SHORT = {
   'qgd-w': 'Slow squeeze in the center', catalan: 'Long-diagonal bishop', evans: 'A pawn for a fast attack', vienna: 'Early kingside attack', morra: 'A pawn for open files', london: 'One solid setup', kia: 'Castle first, attack later',
   najdorf: 'Sharp, plays to win', slav: 'Solid pawn chain', berlin: 'Early queen trade', nimzo: 'Pieces fight for e4', petroff: 'Calm and symmetrical', kid: 'Attack on the king', dragon: 'Fierce g7 bishop',
   marshall: 'A pawn for an attack', benko: 'A pawn for long pressure', budapest: 'Surprise weapon', scandi: 'Hits e4 at once', qga: 'Take it, then develop',
+  alapin: 'Builds a big center', reti: 'Quiet and flexible', tromp: 'Bishop out on move two', danish: 'Two pawns for two bishops', bdg: 'A pawn to attack the king', colle: 'Simple setup, late attack', 'four-knights': 'All the knights first',
+  sveshnikov: 'Active and daring', qid: 'Calm, eyes on e4', benoni: 'Unbalanced from the start', albin: 'Strikes back at once', philidor: 'Small and sturdy',
 };
 export const inShort = l => { const [name, kind] = l.name.split(/, | (?=against)/); return [name, kind || IN_SHORT[l.id]]; };
 export function openingsSection({ $, h, btn, card, prefs, names, brushes, visible, guide }) {
@@ -38,7 +40,7 @@ export function openingsSection({ $, h, btn, card, prefs, names, brushes, visibl
     const all = COURSE[color].flatMap(g => g.lines), known = all.filter(l => record(l.id)?.clean).length;
     $('op-list').replaceChildren(h('div', { class: 'pagehead' }, h('h2', {}, 'Openings'), seg),
       h('p', {}, `Watch a main line with the coach, then play it from memory. ${known ? `You know ${known} of ${all.length} lines as ${color === 'w' ? 'White' : 'Black'}.` : ''}`),
-      h('div', { class: 'cards open' }, COURSE[color].map(g => card(...TONE[g.key], g.title, h('p', {}, g.about), h('ul', { class: 'bots openings' + (g.lines.length % 3 && g.lines.length < 5 ? ' two' : '') }, g.lines.map(l => {
+      h('div', { class: 'cards open' }, COURSE[color].map(g => card(...TONE[g.key], g.title, h('p', {}, g.about), h('ul', { class: 'bots openings two' }, g.lines.map(l => {
         const r = record(l.id), n = mine(l).length, [name, kind] = inShort(l);
         return h('li', {}, h('button', { id: 'line-' + l.id, onclick: () => open(l.id) }, emblem(l.id), h('b', {}, name), kind && h('small', {}, cap(kind)), r && h('span', { class: 'res ' + (r.clean ? 'win' : '') }, `${r.clean ? n : r.best}/${n}`)));
       }))))));
@@ -50,7 +52,7 @@ export function openingsSection({ $, h, btn, card, prefs, names, brushes, visibl
     color = l.color; const c = new Chess(), ms = l.moves.map(m => c.move(m));
     D = { l, ms, turns: mine(l), at: 0, slips: new Set(), said: null, note: '', hint: 0, mode: mode || (record(id) ? 'practice' : 'watch') };
     $('op-list').hidden = true; $('drill').hidden = false;
-    ground ||= follow(listen(Chessground($('drill-board'), { drawable: { brushes }, premovable: { enabled: false }, movable: { free: false, showDests: true, events: { after: tried } }, animation: { duration: matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 200 } })), $('drill-panel'));
+    ground ||= listen(Chessground($('drill-board'), { drawable: { brushes }, premovable: { enabled: false }, movable: { free: false, showDests: true, events: { after: tried } }, animation: { duration: matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 200 } }));
     begin(D.mode, from); ground.redrawAll(); scrollTo(0, 0);
   }
   // from: where this line was left, and which moves had been missed until then.
@@ -84,38 +86,35 @@ export function openingsSection({ $, h, btn, card, prefs, names, brushes, visibl
   }
   // One mark for each of your moves: right the first time, missed or helped, or still to come.
   const beads = () => h('div', { class: 'beads', role: 'img', 'aria-label': `${D.turns.filter(i => i < D.at).length} of ${D.turns.length} moves played, ${D.slips.size} missed` }, D.turns.map(i => h('i', { class: D.slips.has(i) ? 'miss' : i < D.at ? 'ok' : i === D.at ? 'now' : null })));
-  function coach(title, small, ...kids) {
-    const icon = h('span', { class: 'chip', 'aria-hidden': 'true' }); icon.innerHTML = $('knight').outerHTML.replace(' id="knight"', '');
-    return h('section', { class: 'lesson on', 'aria-label': 'Coach', 'aria-live': 'polite' }, h('h3', {}, icon, h('span', {}, h('small', {}, small), title)), kids);
-  }
+  const coach = (title, small, ...kids) => coachBox('on', title, small, ...kids);
   function draw() {
     const { l, ms, mode, at } = D, end = at >= ms.length, focus = document.activeElement?.id; if (end) unmark('drill'); else mark({ k: 'drill', id: l.id, mode, at, slips: [...D.slips] });
     const seg = h('div', { class: 'segment', role: 'group', 'aria-label': 'Mode' }, [['watch', 'Watch'], ['practice', 'Practice']].map(([v, t]) => h('button', { id: 'dm-' + v, 'aria-pressed': String(v === mode), onclick: () => begin(v) }, t)));
     $('drill-name').replaceChildren(h('b', {}, l.name), h('small', {}, `You play ${l.color === 'w' ? 'White' : 'Black'}. ${l.about}`));
     const shown = mode === 'watch' ? ms.length : at;
     const strip = h('div', { class: 'line played' }, ms.slice(0, shown).map((m, i) => h('button', { id: 'dl-' + i, 'aria-current': i === at - 1 || null, disabled: mode !== 'watch', onclick: () => { D.at = i + 1; draw(); } }, (i % 2 ? '' : i / 2 + 1 + '. ') + m.san)));
-    const panel = [];
+    const panel = end ? [finished(mode === 'watch' ? `You’ve seen all ${ms.length} moves. You’re done.` : `You’ve played all ${D.turns.length} of your moves. You’re done.`)] : [];
     if (mode === 'watch') {
-      panel.push(at ? coach(isMine(at - 1) ? `Why you play ${mv(ms[at - 1].san)}` : `${l.color === 'w' ? 'Black' : 'White'} plays ${mv(ms[at - 1].san)}`, num(at - 1), h('p', { class: 'why' }, why(at - 1)), end && h('p', { class: 'fix' }, h('b', {}, 'What comes next: '), l.plan))
-        : coach(l.name, 'Coach', h('p', { class: 'why' }, l.about), h('p', { class: 'fix' }, h('b', {}, 'Your plan: '), l.plan), h('p', { class: 'fix' }, btn('d-guide', 'Full guide with mistakes and famous games', () => guide(l.id), 'link'))));
+      panel.push(at ? coach(isMine(at - 1) ? `Why you play ${mv(ms[at - 1].san)}` : `${l.color === 'w' ? 'Black' : 'White'} plays ${mv(ms[at - 1].san)}`, num(at - 1), says('The reason', why(at - 1)), end && says('From here, in a real game', l.plan))
+        : coach(l.name, 'Coach', says('The opening', l.about), says('Your plan', l.plan), h('p', { class: 'more' }, btn('d-guide', 'Full guide with mistakes and famous games', () => guide(l.id), 'link'))));
       panel.push(h('div', { class: 'acts' }, btn('d-prev', 'Back', () => { D.at = Math.max(0, D.at - 1); draw(); }), end ? btn('d-try', 'Now play it yourself', () => begin('practice'), 'main') : btn('d-next', at ? 'Next move' : 'Start', () => { D.at++; draw(); }, 'main')), strip);
     } else if (end) {
       const n = D.turns.length, good = n - D.slips.size, was = record(l.id);
       if (!D.saved) { D.saved = true; if (good === n) win($('drill-board')); save(l.id, { best: Math.max(good, was?.best || 0), clean: was?.clean || good === n }); earn('drill', l.id + new Date().toDateString()); if (good === n) earn('learned', l.id); }
-      panel.push(beads(), coach(good === n ? `${n} of ${n}, you know this line` : `${good} of ${n} moves from memory`, 'Coach', h('p', { class: 'why' }, good === n ? 'Every move right the first time.' : `The ones to look at again: ${[...D.slips].sort((a, b) => a - b).map(num).join(', ')}.`), h('p', { class: 'fix' }, h('b', {}, 'What comes next: '), l.plan)),
+      panel.push(beads(), coach(good === n ? `${n} of ${n}, you know this line` : `${good} of ${n} moves from memory`, 'Coach', says('How it went', good === n ? 'Every move right the first time.' : `The ones to look at again: ${[...D.slips].sort((a, b) => a - b).map(num).join(', ')}.`), says('From here, in a real game', l.plan)),
         h('div', { class: 'acts' }, btn('d-again', 'Practice again', () => begin('practice'), good === n ? '' : 'main'), btn('d-list', 'Choose another line', list, good === n ? 'main' : '')), strip);
     } else {
       const k = D.turns.indexOf(at), go = isMine(at);
       panel.push(h('h2', {}, go ? 'Your move' : 'Your opponent is thinking', h('small', {}, go ? ` ${k + 1} of ${D.turns.length}` : ` ${D.turns.filter(i => i < at).length} of ${D.turns.length} played`)), beads());
       if (D.note) panel.push(h('p', { class: 'verdict', role: 'status' }, D.note));
       else if (go && D.hint) panel.push(h('p', { class: 'verdict', role: 'status' }, D.hint > 1 ? `It’s ${mv(ms[at].san)}.` : 'Move the marked piece.'));
-      if (D.said != null) panel.push(coach(`Yes, ${mv(ms[D.said].san)}`, num(D.said), h('p', { class: 'why' }, why(D.said)), go && at - 1 > D.said && h('p', { class: 'fix' }, h('b', {}, `${l.color === 'w' ? 'Black' : 'White'} answered ${mv(ms[at - 1].san)}. `), why(at - 1))));
+      if (D.said != null) panel.push(coach(`Yes, ${mv(ms[D.said].san)}`, num(D.said), says('The reason', why(D.said)), go && at - 1 > D.said && says(`${l.color === 'w' ? 'Black' : 'White'} answered ${mv(ms[at - 1].san)}`, why(at - 1))));
       else if (k === 0) panel.push(h('p', {}, 'Play the line from memory. The other side answers by itself.'));
       const help = () => { D.slips.add(D.at); D.note = ''; D.hint = Math.min(2, D.hint + 1); draw(); };
       panel.push(h('div', { class: 'acts' }, h('button', { id: 'd-hint', disabled: !go || D.hint > 1, onclick: help }, D.hint ? 'Show the move' : 'Hint'), btn('d-restart', 'Start over', () => begin('practice'), 'quiet')), strip);
     }
     // The buttons sit above the coach, so they stay put while the text changes length.
-    const acts = panel.find(x => x.className === 'acts'), rest = panel.filter(x => x !== acts), head = rest[0].tagName === 'H2' ? [rest.shift()] : [];
+    const acts = panel.find(x => x.className === 'acts'), rest = panel.filter(x => x !== acts), head = rest[0].tagName === 'H2' || end ? [rest.shift()] : [];
     $('drill-panel').replaceChildren(seg, ...head, acts, ...rest); board();
     const cur = strip.querySelector('[aria-current]'); if (cur && strip.scrollWidth > strip.clientWidth) strip.scrollLeft = cur.offsetLeft - strip.clientWidth / 2;
     if (focus) ($(focus) || $(focus === 'd-next' ? 'd-try' : 'd-hint'))?.focus({ preventScroll: true });

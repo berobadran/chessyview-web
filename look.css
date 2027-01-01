@@ -186,3 +186,27 @@ button.carry{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-it
 .app nav{isolation:isolate}.app nav::before,.app nav::after{content:"";position:absolute;z-index:-2;left:50%;top:-22px;width:108px;height:32px;margin-left:-54px;clip-path:path("M0 21C12 21 21 20.500 27 13.300A34 34 0 0 1 81 13.300C87 20.500 96 21 108 21V32H0Z");background:linear-gradient(var(--hair),var(--hair)),var(--bg);pointer-events:none}.app nav::after{top:-21px;background:var(--bg)}.app:not(.focus) main{padding-bottom:34px}
 cg-board{box-shadow:0 0 0 1px light-dark(#7A9E9F66,transparent)}
 .solve h2 span{color:light-dark(#7a5600,var(--act))}button.main:hover,.button.main:hover{background:color-mix(in srgb,var(--act) 88%,#fff)}
+
+/* The coach speaks in bubbles: a heading, then one bubble for each thing there is to say */
+.lesson,.lesson.on,.lesson.off,.app .lesson,.app.focus .side .lesson,.app.focus .side.snug .lesson{background:none;border:0;padding:0!important;border-radius:0}
+.lesson h3{margin:0 0 8px!important}
+.says,.verdict.lesson{position:relative;margin:0 0 8px;padding:9px 13px 10px!important;border-radius:6px 18px 18px 18px;background:light-dark(color-mix(in srgb,#B8D8D8 40%,#fbfdf4),#3b4f55)}
+.off .says,.verdict.lesson{background:light-dark(color-mix(in srgb,#FFD166 24%,#fbfdf4),#474b45)}
+.says .topic{display:block;margin:0 0 2px;font-size:12.5px;line-height:1.35;font-weight:700;color:light-dark(#3f6265,#a9cdce)}
+.off .says .topic{color:light-dark(#7a5a00,#FFD166)}
+.lesson .says p,.app.focus .side .lesson .says p{margin:0!important}
+.lesson .more{margin:0}
+.snug .says{padding:6px 11px 7px!important;margin-bottom:6px}
+.finished{display:flex;align-items:center;gap:11px;margin:0 0 10px;padding:10px 13px;border-radius:18px;background:var(--act);color:#1d2628;font-size:13.5px;line-height:1.35}
+.finished b{display:block;font-size:16.5px}.finished svg{flex:none;width:34px;height:34px;fill:#1d2628}.finished path{fill:none;stroke:#FFD166;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+
+/* The main categories of Practice, big enough to be the first thing seen: three large boxes, the others below them */
+.app .parts.tiles.areas{grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-bottom:18px}.app .parts.tiles.areas button{grid-column:span 2;justify-content:center;gap:9px;min-height:62px;padding:8px 6px;border-radius:20px;background:var(--card);color:var(--ink);font-size:14.5px;font-weight:600;line-height:1.2;letter-spacing:-.01em}.app .parts.tiles.areas button:nth-child(4):nth-last-child(2),.app .parts.tiles.areas button:nth-child(5):last-child{grid-column:span 3}
+.app .parts.tiles.areas button:nth-child(-n+3){flex-direction:column;text-align:center;min-height:132px;padding:14px 4px 12px;border-radius:24px;font-size:16.5px;gap:10px}.app .parts.tiles.areas .face{width:38px;height:38px}.app .parts.tiles.areas button:nth-child(-n+3) .face{width:68px;height:68px}
+.app .parts.tiles.areas button:nth-last-child(-n+3):nth-child(4),.app .parts.tiles.areas button:nth-last-child(-n+3):nth-child(4)~button{gap:7px}.app .parts.tiles.areas button:nth-child(4):nth-last-child(3),.app .parts.tiles.areas button:nth-child(4):nth-last-child(3)~button{font-size:13px}.app .parts.tiles.areas button:nth-child(4):nth-last-child(3) .face,.app .parts.tiles.areas button:nth-child(4):nth-last-child(3)~button .face{width:30px;height:30px}
+.app .parts.tiles.areas button[aria-pressed=true]{background:var(--raise);color:var(--on-raise)}
+@media(max-width:350px){.app .parts.tiles.areas{gap:7px}.app .parts.tiles.areas button:nth-child(-n+3){min-height:114px;font-size:15px}.app .parts.tiles.areas button:nth-child(-n+3) .face{width:58px;height:58px}.app .parts.tiles.areas button:nth-child(4):nth-last-child(3),.app .parts.tiles.areas button:nth-child(4):nth-last-child(3)~button{font-size:11.5px;gap:4px;padding:6px 3px}.app .parts.tiles.areas button:nth-child(4):nth-last-child(3) .face,.app .parts.tiles.areas button:nth-child(4):nth-last-child(3)~button .face{width:24px;height:24px}}
+.app.focus .snug .says{padding:5px 11px 6px!important;margin-bottom:5px}.app.focus .snug .lesson h3{margin-bottom:5px!important}.app.focus .snug .lesson h3 small{display:inline;margin-inline-end:6px}.app.focus .snug .finished{padding:6px 12px;margin-bottom:6px}.app .snug .finished svg{width:26px;height:26px}
+.app.focus .tight .says{padding:4px 10px 5px!important;margin-bottom:4px;line-height:1.3}.app.focus .tight .says .topic{display:inline;margin-inline-end:6px;font-size:12px}.app.focus .tight .says p{display:inline;font-size:12.5px!important}.app.focus .tight .lesson h3{margin-bottom:3px!important}
+/* Openings, two in a row */
+.app .openings{gap:9px}.app .openings button{min-height:128px}.app .openings .face{width:58px;height:58px}.app .openings b{font-size:14.5px}.app .openings small{font-size:12px;line-height:1.3}

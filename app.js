@@ -1,6 +1,6 @@
 import { Chess } from './vendor/chess.js';
 import { mv, figures, plain } from './figures.js';
-import { follow, tint } from './squares.js';
+import { says } from './say.js';
 import { Chessground } from './vendor/chessground.js';
 import { Engine } from './engine.js';
 import { store, prefs } from './store.js';
@@ -385,7 +385,7 @@ async function reopen(g) {
 function open(rev, depth) {
   S = { rev, depth, tab: 'overview', ply: rev.recs.length - 1, stop: -1, quiz: null, types: { by: 'rating', who: rev.side === 'wb' ? 'both' : rev.side, sel: null }, branch: [], live: null, flip: rev.side === 'b', seen: new Set(), coach: {}, q: '' };
   view('review');
-  ground ||= follow(Sound.listen(Chessground($('board'), { movable: { free: false, showDests: true, events: { after: dropped } }, premovable: { enabled: false }, drawable: { brushes: BRUSHES }, animation: { duration: matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 180 } })), $('panel'));
+  ground ||= Sound.listen(Chessground($('board'), { movable: { free: false, showDests: true, events: { after: dropped } }, premovable: { enabled: false }, drawable: { brushes: BRUSHES }, animation: { duration: matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 180 } }));
   render(); ground.redrawAll();
 }
 const fenNow = () => S.branch.at(-1)?.after ?? (S.ply < 0 ? S.rev.start : S.rev.recs[S.ply].after);
@@ -484,9 +484,9 @@ function lesson(rec, brief) {
   const same = kind.bad ? S.rev.recs.filter(r => r.color === rec.color && r.theme === rec.theme).length : 0, theme = R.THEMES[rec.theme];
   return h('section', { class: 'lesson ' + (kind.bad ? 'off' : 'on'), 'aria-label': 'Coach' },
     h('h3', {}, icon, h('span', {}, h('small', {}, brief ? `Coach on ${numbered(rec)}` : 'Coach'), kind.bad ? `Why ${mv(rec.san)} is ${name}` : rec.rating === 'forced' ? `${mv(rec.san)} was forced` : rec.rating === 'book' ? `Why ${mv(rec.san)} is played` : `Why ${mv(rec.san)} is ${rec.rating === 'great' ? 'a great move' : rec.rating === 'best' ? 'the best move' : 'a good move'}`)),
-    h('p', { class: 'why' }, why),
-    rec.better && h('p', { class: 'fix' }, h('b', {}, `${v.subj === 'You' ? 'Play this instead' : 'Better was'}: `), rec.better),
-    kind.bad && !brief && h('p', { class: 'fix' }, h('b', {}, 'Remember: '), rec.tip || theme.tip),
+    says(kind.bad ? 'What went wrong' : 'The reason', why),
+    rec.better && says(v.subj === 'You' ? 'Play this instead' : 'Better was', rec.better),
+    kind.bad && !brief && says('Remember', rec.tip || theme.tip),
     kind.bad && rec.A.lines[0].pv.length > 0 && h('div', { class: 'acts' }, btn('worst-' + rec.ply, S.rev.side === rec.color ? 'Show the worst outcome' : 'Show how it gets punished', () => { if (S.tab === 'overview') { S.tab = 'moves'; S.ply = rec.ply; narrow() && scrollTo(0, 0); } showWorst(rec); }, 'main')),
     kind.bad && !(S.tab === 'types' && S.types.by === 'theme') && btn('same-' + rec.ply, same > 1 ? `${theme.label}: see all ${same}` : `Filed under ${theme.label}`, () => openTypes('theme', rec.color, rec.theme), 'link'));
 }
@@ -521,8 +521,8 @@ function worstBox() {
   const n = out.moves.length, end = w.step === n;
   return h('section', { class: 'lesson off', 'aria-label': 'Coach', 'aria-live': 'polite' }, title(end ? 'Where it leads' : mine ? 'If your opponent plays it right' : 'How it gets punished'),
     h('div', { class: 'line' }, out.moves.map((m, i) => h('button', { id: 'worst-m' + i, 'aria-current': i === w.step - 1 || null, onclick: () => worstStep(i + 1) }, (m.color === 'w' || !i ? m.before.split(' ')[5] + (m.color === 'w' ? '. ' : '… ') : '') + m.san))),
-    end ? [h('p', { class: 'fix' }, h('b', {}, 'How we got here: '), out.how), h('p', { class: 'why' }, h('b', {}, 'Why it’s bad: '), out.why), rec.better && h('p', { class: 'fix' }, h('b', {}, 'What avoids it: '), rec.better)]
-      : h('p', { class: 'why' }, out.notes[w.step - 1]),
+    end ? [says('How we got here', out.how), says('Why it’s bad', out.why), rec.better && says('What avoids it', rec.better)]
+      : says('What happens', out.notes[w.step - 1]),
     h('div', { class: 'acts' }, end ? btn('worst-again', 'Play it again', () => worstStep(1, true)) : w.going ? btn('worst-pause', 'Pause', () => worstStep(w.step)) : btn('worst-go', 'Continue', () => worstStep(w.step + 1, true), 'main'), btn('worst-back', `Back to ${mv(rec.san)}`, back)));
 }
 function moment(rec) {
@@ -591,7 +591,7 @@ function overview() {
   const verdict = both ? 'Both sides at a glance' : score >= 90 ? 'You played a sharp game' : score >= 78 ? 'Solid, with a few slips' : score >= 60 ? 'A scrappy one, with clear things to fix' : 'A tough game with plenty to learn from';
   const who = (c, cls) => h('div', { class: 'who' }, ring(rev.acc[c], cls), h('span', {}, h('b', {}, c === me && !both ? 'You' : nm[c]), h('small', {}, 'accuracy')));
   const spot = h('div', { class: 'board' });
-  if (worst) requestAnimationFrame(() => { const best = worst.E.lines[0].pv[0], g = Chessground(spot, { viewOnly: true, coordinates: false, fen: worst.before, orientation: S?.flip ? 'black' : 'white', drawable: { brushes: BRUSHES } }); g.setAutoShapes([{ orig: worst.uci.slice(0, 2), dest: worst.uci.slice(2, 4), brush: 'bad' }, { orig: best.slice(0, 2), dest: best.slice(2, 4), brush: 'best' }]); tint(g, spot.parentNode); });
+  if (worst) requestAnimationFrame(() => { const best = worst.E.lines[0].pv[0], g = Chessground(spot, { viewOnly: true, coordinates: false, fen: worst.before, orientation: S?.flip ? 'black' : 'white', drawable: { brushes: BRUSHES } }); g.setAutoShapes([{ orig: worst.uci.slice(0, 2), dest: worst.uci.slice(2, 4), brush: 'bad' }, { orig: best.slice(0, 2), dest: best.slice(2, 4), brush: 'best' }]); });
   return [
     h('div', { class: 'hero' }, who(me, 'big'), who(foe, 'them'), h('div', { class: 'say' }, h('h2', {}, verdict),
       S.unsaved && h('p', { class: 'err' }, 'This review couldn’t be saved, so it will be gone when you leave the page.'),

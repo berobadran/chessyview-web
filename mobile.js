@@ -62,10 +62,11 @@ export function mobile({ $, h, prefs, store, isExample, points }) {
   const ready = () => root.classList.toggle('ready', !$('start').disabled); new MutationObserver(ready).observe($('start'), { attributes: true, attributeFilter: ['disabled'] }); ready();
 
   /* Long lists show one part at a time */
+  const MAIN = ['Learn with the coach', 'Play a friend', 'Play a bot'];
   const pickPart = (box, key, short) => {
     const cards = [...box.querySelectorAll(':scope > .cards > .card')]; if (cards.length < 2) return;
     const names = cards.map(c => c.querySelector('h3').textContent), now = names.includes(parts[key]) ? parts[key] : names[0];
-    const row = h('div', { class: 'parts tiles', style: `--n:${names.length > 5 ? 3 : names.length}`, role: 'group', 'aria-label': 'Sections' }, names.map(n => h('button', { 'aria-pressed': String(n === now), onclick: () => { parts[key] = n; box.querySelector('.parts').remove(); pickPart(box, key, short); main.scrollTo(0, 0); } }, emblem('s-' + (short[n] || n)), h('span', {}, short[n] || n))));
+    const row = h('div', { class: 'parts tiles' + (key === 'pr' ? ' areas' : ''), style: `--n:${names.length > 5 ? 3 : names.length}`, role: 'group', 'aria-label': 'Sections' }, (key === 'pr' ? [...MAIN.filter(n => names.includes(n)), ...names.filter(n => !MAIN.includes(n))] : names).map(n => h('button', { 'aria-pressed': String(n === now), onclick: () => { parts[key] = n; box.querySelector('.parts').remove(); pickPart(box, key, short); main.scrollTo(0, 0); } }, emblem('s-' + (short[n] || n)), h('span', {}, short[n] || n))));
     cards.forEach((c, i) => c.hidden = names[i] !== now); (box.querySelector('.carry') || box.querySelector('.pagehead')).after(row);
   };
   const watch = (id, key, short) => new MutationObserver(() => { if (!$(id).querySelector('.parts')) pickPart($(id), key, short); }).observe($(id), { childList: true });
@@ -88,8 +89,8 @@ export function mobile({ $, h, prefs, store, isExample, points }) {
     const box = [...document.querySelectorAll('.side.card')].find(s => s.offsetParent), words = box && [...box.querySelectorAll('.lesson')].at(-1); if (!words) return;
     const bar = body.dataset.tab === 'moves' && body.dataset.view === 'review' ? document.querySelector('#review .nav') : box.querySelector(':scope > .acts') || box.querySelector('#panel > .acts');
     const over = () => Math.ceil(words.getBoundingClientRect().bottom + box.scrollTop + 6 - (bar ? Math.min(innerHeight, box.getBoundingClientRect().bottom) - bar.offsetHeight : box.getBoundingClientRect().bottom));
-    box.classList.remove('snug'); if (over() <= 0) return;
-    box.classList.add('snug');
+    box.classList.remove('snug', 'tight'); if (over() <= 0) return;
+    box.classList.add('snug'); if (over() > 0) box.classList.add('tight');
   }
   // Where the whole page scrolls, it comes back up when something happens on the board.
   const up = () => { if (main.scrollTop > 0 && root.classList.contains('focus')) main.scrollTo({ top: 0, behavior: 'smooth' }); };

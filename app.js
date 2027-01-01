@@ -154,7 +154,7 @@ const empty = (title, text) => h('div', { class: 'card empty' }, h('h2', {}, tit
 
 // My games has three sections: the games, how you play across them, and the achievements.
 let deeds = false;
-const sections = now => h('div', { class: 'parts tiles mine-parts', role: 'group', 'aria-label': 'Sections' }, [['games', 'Games', 'list'], ['stats', 'How I play', 'trend'], ['deeds', 'Achievements', 'star']].map(([k, t]) => h('button', { id: 'pg-' + k, 'aria-pressed': String(k === now), onclick: () => { deeds = k === 'deeds'; view(k === 'games' ? 'games' : 'progress'); $('pg-' + k)?.focus({ preventScroll: true }); } }, emblem('p-' + k), h('span', {}, t))));
+const sections = now => h('div', { class: 'parts tiles areas mine-parts', role: 'group', 'aria-label': 'Sections' }, [['games', 'Games', 'list'], ['stats', 'How I play', 'trend'], ['deeds', 'Achievements', 'star']].map(([k, t]) => h('button', { id: 'pg-' + k, 'aria-pressed': String(k === now), onclick: () => { deeds = k === 'deeds'; view(k === 'games' ? 'games' : 'progress'); $('pg-' + k)?.focus({ preventScroll: true }); } }, emblem('p-' + k), h('span', {}, t))));
 
 function gamesPage() {
   const all = store.games, list = all.filter(g => gameFilter === 'all' || outcome(g) === gameFilter), box = $('games');

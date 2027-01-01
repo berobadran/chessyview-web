@@ -59,6 +59,7 @@ export function mobile({ $, h, prefs, store, isExample, points }) {
   self.chessyShared = () => { const t = app.shared?.(); if (!t) return; while (body.dataset.view !== 'home' && self.chessyBack()); $('mode-paste').click(); take(t); };
   setTimeout(self.chessyShared);
   $('import-form').prepend(document.querySelector('.preview'));
+  for (const [id, pic] of [['mode-player', 's-Find a player'], ['mode-paste', 's-Paste a game'], ['with-friend', 's-Friend'], ['with-mini', 's-Game modes']]) { $(id).querySelector('svg')?.remove(); $(id).prepend(emblem(pic)); }
   const ready = () => root.classList.toggle('ready', !$('start').disabled); new MutationObserver(ready).observe($('start'), { attributes: true, attributeFilter: ['disabled'] }); ready();
 
   /* Long lists show one part at a time */
